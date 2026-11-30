@@ -1,0 +1,54 @@
+---
+import LinkedInIcon from "../assets/icons/linkedin.svg";
+import GitHubIcon from "../assets/icons/github.svg";
+import EmailIcon from "../assets/icons/envelope-fill.svg";
+---
+
+<footer class="site-footer">
+    <nav aria-label="Social links">
+        <a href="https://www.linkedin.com/in/josephdiniso/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn">
+            <LinkedInIcon width="24" height="24" aria-hidden="true" focusable="false" />
+        </a>
+        <a href="https://github.com/josephdiniso" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
+            <GitHubIcon width="24" height="24" aria-hidden="true" focusable="false" />
+        </a>
+        <a href="mailto:josephdiniso@gmail.com" aria-label="Email" title="Email">
+            <EmailIcon width="24" height="24" aria-hidden="true" focusable="false" />
+        </a>
+    </nav>
+</footer>
+
+<style>
+    .site-footer {
+        flex-shrink: 0;
+        width: min(1120px, calc(100% - 48px));
+        margin: auto auto 0;
+        padding: 24px 0 32px;
+        border-top: 1px solid var(--border);
+    }
+
+    nav {
+        display: flex;
+        justify-content: center;
+        gap: 16px;
+    }
+
+    a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        color: var(--accent);
+    }
+
+    a:hover, a:focus-visible {
+        color: var(--accent-hover);
+    }
+
+    @media (max-width: 620px) {
+        .site-footer {
+            width: calc(100% - 40px);
+        }
+    }
+</style>

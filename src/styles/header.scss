@@ -11,7 +11,7 @@
     height: $header-height;
     padding: 0 clamp(20px, 6vw, 88px);
     border-bottom: 1px solid $border;
-    background: rgba(244, 241, 233, 0.96);
+    background: $page-background;
 
     #header-text {
         color: $text-primary;
@@ -21,6 +21,10 @@
         letter-spacing: -0.02em;
         text-decoration: none;
         white-space: nowrap;
+
+        &:hover {
+            color: $accent-hover;
+        }
     }
 
     #header-nav {
@@ -46,15 +50,15 @@
             font-weight: 500;
             text-decoration: none;
 
-            &:hover {
-                color: $accent;
-                background: $surface-background;
-            }
-
             &[aria-current="page"] {
                 color: $text-primary;
-                border-bottom-color: $accent;
+                border-bottom-color: $navigation-accent;
                 font-weight: 700;
+            }
+
+            &:hover {
+                color: $accent-hover;
+                background: $surface-background;
             }
         }
 

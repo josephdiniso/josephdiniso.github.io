@@ -17,6 +17,7 @@ Open `http://localhost:4321/blog/`. Existing pages remain at `/`, `/projects.htm
 | Projects | `src/pages/projects.astro` |
 | Resume | `src/pages/resume.astro` |
 | Site-wide navigation | `src/components/Header.astro` |
+| Social footer links and styling | `src/components/Footer.astro` |
 | Shared HTML shell, fonts, and metadata | `src/layouts/SiteLayout.astro` |
 | Blog layout and styling | `src/layouts/BlogLayout.astro` |
 | Shared and page-specific styles | `src/styles/` |
@@ -54,3 +55,5 @@ npm run preview
 
 Pushing to `master` triggers the Azure workflow. It installs locked dependencies, checks, builds, and tests the site, then uploads `dist/` without running Oryx a second time.
 Do not edit generated files in `dist/`.
+
+Footer SVGs are from [Bootstrap Icons 1.13.1](https://github.com/twbs/icons/tree/v1.13.1), under the [MIT license](public/licenses/bootstrap-icons.txt).

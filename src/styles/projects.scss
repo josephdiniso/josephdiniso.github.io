@@ -69,7 +69,8 @@
             text-underline-offset: 4px;
 
             &:hover {
-                color: $accent;
+                color: $accent-hover;
+                text-decoration-color: currentColor;
             }
         }
 
