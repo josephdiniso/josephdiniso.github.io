@@ -53,7 +53,8 @@ npm test
 npm run preview
 ```
 
-Pushing to `master` triggers the Azure workflow. It installs locked dependencies, checks, builds, and tests the site, then uploads `dist/` without running Oryx a second time.
+Pushing to `master` deploys the Astro site to both GitHub Pages and Azure. Both workflows install locked dependencies, check, build, and test the site before publishing `dist/`.
+GitHub Pages uses GitHub Actions rather than branch-based Jekyll publishing. Azure uploads the existing build without running Oryx a second time.
 Do not edit generated files in `dist/`.
 
 Footer SVGs are from [Bootstrap Icons 1.13.1](https://github.com/twbs/icons/tree/v1.13.1), under the [MIT license](public/licenses/bootstrap-icons.txt).
