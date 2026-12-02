@@ -1,0 +1,145 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+---
+
+<SiteLayout title="Special bill split calculator">
+    <meta slot="head" name="robots" content="noindex, nofollow" />
+    <main>
+        <h1>Bill split calculator</h1>
+        <p>Enter the total bill to see the amount each person pays.</p>
+        <bill-split-calculator>
+            <label for="total">Total bill ($)</label>
+            <input id="total" type="number" min="0" step="0.01" inputmode="decimal" placeholder="1000.00" aria-describedby="error" />
+            <p id="error" role="alert" hidden>Enter a non-negative amount with up to two decimal places.</p>
+            <div aria-live="polite" aria-atomic="true">
+                <dl id="results" hidden>
+                    <div>
+                        <dt>Non-gift-card owner amount</dt>
+                        <dd><output id="non-gift-card" for="total"></output></dd>
+                    </div>
+                    <div>
+                        <dt>Gift-card owner amount</dt>
+                        <dd><output id="gift-card" for="total"></output></dd>
+                    </div>
+                </dl>
+            </div>
+        </bill-split-calculator>
+        <noscript>Enable JavaScript to use this calculator.</noscript>
+        <section class="calculation-note" aria-labelledby="calculation-heading">
+            <h2 id="calculation-heading">How it's calculated</h2>
+            <p>Three people each paid $150 for a $200 gift card. That's $150 saved across five people, or $30 off each person's share.</p>
+            <p>Without a gift card: <strong>(total - $150) / 5</strong> in cash. With a gift card: <strong>the non-gift-card owner's amount + $50</strong>, including the $200 gift card.</p>
+            <p>For a $1,150 bill, someone without a gift card pays $200 cash. A gift-card owner uses their $200 card plus $50 cash ($250 toward the bill). Since the card cost $150, their actual cost is also $200.</p>
+        </section>
+    </main>
+</SiteLayout>
+
+<script>
+    import { calculateBillSplit } from "../../lib/bill-split";
+
+    class BillSplitCalculator extends HTMLElement {
+        connectedCallback() {
+            const total = this.querySelector<HTMLInputElement>("#total")!;
+            const results = this.querySelector<HTMLElement>("#results")!;
+            const error = this.querySelector<HTMLElement>("#error")!;
+            const nonGiftCard = this.querySelector<HTMLOutputElement>("#non-gift-card")!;
+            const giftCard = this.querySelector<HTMLOutputElement>("#gift-card")!;
+            const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+            const update = () => {
+                const split = total.validity.valid ? calculateBillSplit(total.valueAsNumber) : null;
+                results.hidden = split === null;
+                error.hidden = total.value === "" || split !== null;
+                nonGiftCard.value = split ? currency.format(split.nonGiftCardOwner) : "";
+                giftCard.value = split ? currency.format(split.giftCardOwner) : "";
+            };
+
+            total.addEventListener("input", update);
+            update();
+        }
+    }
+
+    customElements.define("bill-split-calculator", BillSplitCalculator);
+</script>
+
+<style>
+    main {
+        width: min(600px, calc(100% - 40px));
+        margin: 0 auto;
+        padding: calc(var(--header-height) + 48px) 0 64px;
+    }
+
+    h1 {
+        margin: 0 0 16px;
+        font-family: "DM Serif Display", Georgia, serif;
+        font-size: clamp(32px, 6vw, 44px);
+        font-weight: 400;
+        line-height: 1.2;
+    }
+
+    p, dt {
+        color: var(--text-secondary);
+    }
+
+    bill-split-calculator {
+        display: block;
+        margin-top: 32px;
+    }
+
+    label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 500;
+    }
+
+    input {
+        width: 100%;
+        min-height: 48px;
+        padding: 10px 14px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        background: var(--page-background);
+        color: var(--text-primary);
+        font: inherit;
+    }
+
+    input:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    dl {
+        margin: 24px 0 0;
+    }
+
+    dl > div {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        margin-top: 16px;
+        padding: 20px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        background: var(--surface-background);
+    }
+
+    dd {
+        margin: 0;
+        font-size: 28px;
+        font-weight: 500;
+    }
+
+    .calculation-note {
+        margin-top: 32px;
+        padding-top: 24px;
+        border-top: 1px solid var(--border);
+    }
+
+    h2 {
+        margin: 0 0 12px;
+        font-size: 20px;
+        font-weight: 500;
+    }
+</style>
