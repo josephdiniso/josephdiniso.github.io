@@ -2,7 +2,7 @@
 import "../styles/header.scss";
 
 const links = [
-    { href: "/index.html", label: "Home" },
+    { href: "/", label: "Home" },
     { href: "/projects.html", label: "Projects" },
     { href: "/blog/", label: "Blog" },
     { href: "/resume.html", label: "Resume" },
@@ -10,14 +10,14 @@ const links = [
 
 function isCurrent(href: string) {
     const path = Astro.url.pathname;
-    if (href === "/index.html") return path === "/" || path === href;
+    if (href === "/") return path === "/" || path === "/index.html";
     if (href === "/blog/") return path === "/blog" || path.startsWith(href);
     return path === href;
 }
 ---
 
 <header id="header">
-    <a href="/index.html" id="header-text">Joseph DiNiso</a>
+    <a href="/" id="header-text">Joseph DiNiso</a>
     <nav id="header-nav" aria-label="Main navigation">
         <ul>
             {links.map(({ href, label }) => (

@@ -5,7 +5,7 @@ import test from "node:test";
 test("generated pages preserve URLs and share navigation and an accessible social footer", async () => {
     const blogFiles = await readdir(new URL("../dist/blog/", import.meta.url), { recursive: true });
     const pages = [
-        ["index.html", "/index.html"],
+        ["index.html", "/"],
         ["projects.html", "/projects.html"],
         ["resume.html", "/resume.html"],
         ...blogFiles.filter((file) => file.endsWith(".html"))
@@ -19,6 +19,8 @@ test("generated pages preserve URLs and share navigation and an accessible socia
         const headers = [...html.matchAll(/<header\b[^>]*\bid="header"[^>]*>[\s\S]*?<\/header>/g)];
         assert.equal(headers.length, 1, file);
         const header = headers[0][0];
+        assert.match(header, /<a\b[^>]*href="\/"[^>]*id="header-text"/, file);
+        assert.doesNotMatch(header, /href="\/index\.html"/, file);
         const activeLinks = [...header.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*aria-current="page"/g)]
             .map((match) => match[1]);
         assert.deepEqual(activeLinks, [currentLink], file);
