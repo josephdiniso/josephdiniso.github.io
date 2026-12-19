@@ -11,15 +11,21 @@ const { title, description } = Astro.props;
 
 <SiteLayout title={`${title} | Joseph DiNiso`} description={description}>
     <main class="blog-page">
-        <slot />
+        <div class="blog-content">
+            <slot />
+        </div>
     </main>
 </SiteLayout>
 
 <style is:global>
     .blog-page {
-        width: min(760px, calc(100% - 40px));
+        width: var(--content-width);
         margin: 0 auto;
-        padding: calc(var(--header-height) + 48px) 0 80px;
+        padding: var(--page-top) 0 80px;
+    }
+
+    .blog-content {
+        max-width: 760px;
     }
 
     .blog-page h1, .blog-page h2, .blog-page h3 {

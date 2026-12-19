@@ -2,6 +2,34 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 
+test("the removed ForMom page is not generated", async () => {
+    const files = await readdir(new URL("../dist/", import.meta.url), { recursive: true });
+    assert.ok(!files.some((file) => file === "ForMom" || file.startsWith("ForMom/")));
+});
+
+test("projects form one newest-first list", async () => {
+    const html = await readFile(new URL("../dist/projects.html", import.meta.url), "utf8");
+    assert.doesNotMatch(html, /Favorites|Other Projects/);
+    assert.equal([...html.matchAll(/class="project-section"/g)].length, 1);
+    const projects = [...html.matchAll(/class="project-title"[^>]*>([^<]+)<\/a>\s*<h4>([^<]+)<\/h4>/g)]
+        .map(([, title, date]) => [title, date]);
+    assert.deepEqual(projects, [
+        ["Book Cover Ornament Generator", "Current"],
+        ["DailyUpdate", "Spring 2022"],
+        ["Drumz", "Fall 2021"],
+        ["YouQR", "Spring 2021"],
+        ["PySnake", "Fall 2020"],
+        ["Maze Solver", "Fall 2020"],
+        ["TicTacToe AI", "Fall 2020"],
+        ["RayTracer", "Fall 2020"],
+        ["Snowfall", "Fall 2020"],
+        ["Route Finder", "Fall 2020"],
+        ["PyTetris", "Summer 2020"],
+        ["PyPong", "Summer 2020"],
+        ["Anagram Solver", "Spring 2020"],
+    ]);
+});
+
 test("generated pages preserve URLs and share navigation and an accessible social footer", async () => {
     const blogFiles = await readdir(new URL("../dist/blog/", import.meta.url), { recursive: true });
     const pages = [

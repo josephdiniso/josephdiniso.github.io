@@ -1,9 +1,9 @@
 @use "utilities" as *;
 
 .resume-page {
-    width: min(1050px, calc(100% - 48px));
+    width: var(--content-width);
     margin: 0 auto;
-    padding: calc(#{$header-height} + 40px) 0 48px;
+    padding: var(--page-top) 0 48px;
 }
 
 .resume-heading {
@@ -49,11 +49,4 @@
     margin: 12px 0 0;
     color: $text-secondary;
     font-size: 13px;
-}
-
-@media (max-width: 560px) {
-    .resume-page {
-        width: calc(100% - 40px);
-        padding-top: calc(#{$header-height} + 24px);
-    }
 }

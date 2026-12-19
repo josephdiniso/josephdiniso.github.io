@@ -21,7 +21,7 @@ import EmailIcon from "../assets/icons/envelope-fill.svg";
 <style>
     .site-footer {
         flex-shrink: 0;
-        width: min(1120px, calc(100% - 48px));
+        width: var(--content-width);
         margin: auto auto 0;
         padding: 24px 0 32px;
         border-top: 1px solid var(--border);
@@ -46,9 +46,4 @@ import EmailIcon from "../assets/icons/envelope-fill.svg";
         color: var(--accent-hover);
     }
 
-    @media (max-width: 620px) {
-        .site-footer {
-            width: calc(100% - 40px);
-        }
-    }
 </style>
