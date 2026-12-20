@@ -39,7 +39,15 @@ draft: true
 ---
 ```
 
-The filename determines the URL: `my-post.mdx` becomes `/blog/my-post/`.
+The frontmatter date and title determine the URL:
+`title: "Post title"` with `date: 2026-11-08` becomes `/blog/2026/11/08/post-title/`.
+Dates use UTC; titles become lowercase, hyphenated slugs with accents normalized
+and punctuation removed. Posts must have distinct URLs.
+The `/blog/` listing links to these dated URLs. Old filename-based URLs such as
+`/blog/my-post/` redirect to the dated post while that filename is retained.
+Static hosting uses an HTML redirect page rather than an HTTP 301 response.
+Changing a published title or date also changes its dated URL; previous dated
+URLs are not automatically retained.
 Set `draft: false` or omit it to publish. Drafts are excluded from both the listing and generated pages.
 
 MDX posts can import Astro components from `src/components/`. See `interactive-diagrams.mdx` and `InteractiveVector.astro` for a working JavaScript/SVG example. Only trusted authors should supply executable components.

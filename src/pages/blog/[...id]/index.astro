@@ -1,10 +1,22 @@
 ---
 import { getCollection, render, type CollectionEntry } from "astro:content";
 import BlogLayout from "../../../layouts/BlogLayout.astro";
+import { getBlogPostPath } from "../../../lib/blog";
 
 export async function getStaticPaths() {
     const posts = await getCollection("blog", ({ data }) => !data.draft);
-    return posts.map((post) => ({ params: { id: post.id }, props: { post } }));
+    const paths = new Map<string, { params: { id: string }; props: { post: CollectionEntry<"blog"> } }>();
+    for (const post of posts) {
+        const datedId = getBlogPostPath(post).slice("/blog/".length, -1);
+        for (const id of [datedId, post.id]) {
+            const existing = paths.get(id);
+            if (existing && existing.props.post.id !== post.id) {
+                throw new Error(`Conflicting blog URL /blog/${id}/ for "${existing.props.post.id}" and "${post.id}"`);
+            }
+            paths.set(id, { params: { id }, props: { post } });
+        }
+    }
+    return [...paths.values()];
 }
 
 interface Props {
@@ -12,6 +24,10 @@ interface Props {
 }
 
 const { post } = Astro.props;
+const postPath = getBlogPostPath(post);
+if (Astro.params.id !== postPath.slice("/blog/".length, -1)) {
+    return Astro.redirect(postPath, 301);
+}
 const { Content } = await render(post);
 ---
 

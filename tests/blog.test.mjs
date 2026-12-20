@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import { getBlogPostPath } from "../src/lib/blog.ts";
+
+test("post URLs use padded UTC dates and normalized title slugs", () => {
+    assert.equal(getBlogPostPath({
+        data: { title: "  Café: Notes & Experiments!  ", date: new Date("2026-01-02") },
+    }), "/blog/2026/01/02/cafe-notes-experiments/");
+    assert.equal(getBlogPostPath({
+        data: { title: "Midnight", date: new Date("2026-12-31T23:30:00-08:00") },
+    }), "/blog/2027/01/01/midnight/");
+    assert.throws(() => getBlogPostPath({
+        data: { title: "!!!", date: new Date("2026-01-02") },
+    }), /needs a URL slug/);
+});
+
+test("the listing links to the dated title URL and the post renders there", async () => {
+    const listing = await readFile(new URL("../dist/blog/index.html", import.meta.url), "utf8");
+    assert.match(listing, /href="\/blog\/2026\/11\/08\/test-blog-entry\/"/);
+    assert.doesNotMatch(listing, /href="\/blog\/interactive-diagrams\/"/);
+    const post = await readFile(new URL("../dist/blog/2026/11/08/test-blog-entry/index.html", import.meta.url), "utf8");
+    assert.match(post, /<h1>Test Blog Entry<\/h1>/);
+    assert.match(post, /This sample post combines Markdown/);
+    assert.match(post, /href="\/blog\/"/);
+});
+
+test("the previous filename-based URL redirects to the dated post", async () => {
+    const html = await readFile(new URL("../dist/blog/interactive-diagrams/index.html", import.meta.url), "utf8");
+    assert.match(html, /http-equiv="refresh"/i);
+    assert.match(html, /url=\/blog\/2026\/11\/08\/test-blog-entry\//);
+});

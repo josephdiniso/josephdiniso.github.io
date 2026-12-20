@@ -44,6 +44,7 @@ test("generated pages preserve URLs and share navigation and an accessible socia
 
     for (const [file, currentLink] of pages) {
         const html = await readFile(new URL(`../dist/${file}`, import.meta.url), "utf8");
+        if (/<meta\b[^>]*http-equiv="refresh"/i.test(html)) continue;
         const headers = [...html.matchAll(/<header\b[^>]*\bid="header"[^>]*>[\s\S]*?<\/header>/g)];
         assert.equal(headers.length, 1, file);
         const header = headers[0][0];
