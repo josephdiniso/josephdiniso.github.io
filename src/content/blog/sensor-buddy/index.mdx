@@ -1,0 +1,91 @@
+---
+title: "Building a Sensor Buddy, Part 1"
+description: "Documenting my journey building a hardware sensor dashboard."
+date: 2026-12-21
+draft: false
+---
+
+import { Image } from "astro:assets";
+import tomagachi from "./assets/Tomagachi.jpeg";
+
+## Why am I doing this?
+
+My undergraduate degree at Virginia Tech was in computer engineering, which can be best described as if computer science and electrical engineering had a baby. Some of my fondest memories were of creating Arduino smart homes or using an [MSP432](https://en.wikipedia.org/wiki/TI_MSP432) microcontroller to create a Tomagachi.
+
+<figure>
+    <Image src={tomagachi} alt="Tomagachi implemented on " width={400} />
+    <figcaption>My Tomagachi, implemented on an MSP432 microcontroller with a booster pack attached. This took me weeks to implement back then, I wonder how quickly it could be done now with modern AI tools.</figcaption>
+</figure>
+
+Since my undergrad, I've gravitated towards software and have spent the entirety of my (so far, short) professional career working as an SWE. I don't plan on (voluntarily) career switching, but, I've been inspired lately by some awesome hardware projects I've seen such as [Piaf](https://livingmechanisms.com/blog/piaf-in-shenzhen/), a desktop air quality sensor, the [ESPHome](https://esphome.io/) projects, [this thing](https://www.youtube.com/watch?v=t78lDbjub_c), and so much more. Pair this with AI models improving the velocity that I can develop software and hardware as a hobby, and it's worthwhile to dabble in this space.
+
+I don't have a well-defined end-goal for this, I just want to develop the skills needed to build devices that can solve problems in my life. I'm certain I won't save money by making my own Google Home, Ring camera, or whatever other device I currently use in my home. My devices probably won't be more polished or more secure, but at least they'll be mine. 
+
+## First Goal - Monitoring Indoor Air Quality
+
+I've been fixating lately on air quality in my apartment. Between the long-term effects of breathing in particulate matter, such as increased risk of cancer, cardiovascular disease, respiratory disease, and so much more[^air-pollution] to the short-term cognitive effects of being in a room with too high of CO2 levels[^co2-decisions], I want to be able to easily collect and aggregate this data in my home.
+
+To measure outdoor air quality, the EPA created the Air Quality Index (AQI). AQI takes into account five measurements: *ground-level ozone*, *particulate matter*, *carbon monoxide*, *sulfur dioxide*, and *nitrogen dioxide*. AQI is then calculated using a slightly complex formula that incorporates all measurements into a single number ranging from 0 to 500[^aqi-tad]. Unfortunately no such standard exists for indoor air quality, but both the EPA[^epa-indoor] and the WHO[^who-indoor] have extensive documents on indoor air quality. Much of my reading on indoor air quality points to the following main contributors: *carbon monoxide*, *nitrogen dioxide and nitric oxide*, *particulate matter*, *radon*, and *volatile organic compounds*.
+
+If you aren't interested in each of these indoor pollutants, feel free to skip to [The Design](#the-design).
+
+## Indoor Air Pollutants
+
+Most of my knowledge about indoor air quality comes from the EPA's page, [Indoor Air Quality (IAQ)](https://www.epa.gov/indoor-air-quality-iaq/introduction-indoor-air-quality). It's worth a quick read to see what you can do to improve your own home's air.
+
+### Carbon Monoxide ($$CO$$)
+
+Carbon monoxide is a byproduct of burning carbon-based fuels including natural gas, gasoline, charcoal, etc. Symptoms of carbon monoxide exposure include headache, dizziness, chest pain, and much more. Long-term exposure can lead to serious nervous system damage.
+
+Washington State, where I live, requires CO monitoring in all residential homes[^rcw-co]. Carbon monoxide monitors in WA must follow the standard of UL2034[^waul2034][^ul2034], which requires an alarm will sound if CO is monitored at more than 70ppm for 4 hours. In theory, this means I can live for months with a CO level of 50ppm and never know it, despite the desired level of CO in a home to be 0.0ppm. Much of the reason for this higher threshold is that if monitors fired for false positives frequently (e.g., turning on a gas stove temporarily, temporary car exhaust, etc.) then people would become more likely to ignore the monitor when true positives fire.
+
+Hobby sensors like the [MiCS5524](https://www.adafruit.com/product/3199) (\$14.95) can detect CO, Ammonia, Ethanol, H2, etc. in the air, measured in ppm, but cannot distinguish which gas is causing a spike. The [SEN0466](https://www.dfrobot.com/product-2508.html) goes for $66.90 and is a dedicated CO sensor. For now I won't include CO monitoring in my device, but perhaps I'll revisit this one later.
+
+### Nitrogen Dioxide ($$NO_2$$), Nitric Oxide ($$NO$$)
+
+This is typically a result of poorly vented combustion (e.g., gas stove, cigarette smoke), exposure can cause airway irritation. Unlike carbon monoxide, these chemicals have a distinct odor. Since $$NO_2$$ exposure is not immediately deadly, building codes typically do not require monitoring for it. We could monitor it in our device with something like the [SEN0471](https://www.dfrobot.com/product-2515.html), which is a dedicated $$NO_2$$ sensor that goes for over $150! Since my home is low risk for $$NO_2$$ I will skip this one for now.
+
+### Particulate Matter (PM)
+
+Indoor particulate matter can cause a plethora of issues, including irritation to the eyes, nose, and throat, respiratory and heart issues, and much more. Particulate matter can include dust, pet dander, smoke from fires and cooking, mold spores, biological contaminents, and much more.
+
+PM is measured either in mass per meter cubed ($$\mu g / m^3$$) or with particle number concentration (e.g. particles per 0.1L of air). PM mass concentration is measured in PM1.0, PM2.5, PM10.0, etc., which is the concentration of particles of size $$1.0 \mu m$$ or smaller per cubed meter of air, $$2.5 \mu m$$ or smaller per cubed meter of air, and so forth. Particle number concentration is measured as buckets such as $$0.3 \mu m$$, $$0.5 \mu m$$, etc. and is the count of particles of size $$0.3 \mu m$$ or smaller in 0.1L of air, etc.
+
+Adafruit's [PMSA003I](https://www.adafruit.com/product/4632) will give a measure of both PM mass concentration (PM1.0, PM2.5, PM10.0) and particle number concentration per 0.1L of air ($$0.3 \mu m, 0.5 \mu m, 1.0 \mu m, 2.5 \mu m, 5.0 \mu m, \text{ and } 10 \mu m$$)
+
+https://en.wikipedia.org/wiki/Light_scattering_by_particles
+
+### Radon
+
+The EPA reports Radon as one of the leading causes of Lung Cancer in non-smokers[^epa-radon]. Radon in a home is typically a byproduct of uranium breakdown in the soil underneath the house and varies by region. The EPA has [a map](https://www.epa.gov/system/files/documents/2024-05/radon-zones-map_text_link.pdf) showing radon levels across the US. Measuring Radon usually requires a dedicated test kit, such as the [RD200](https://www.amazon.com/dp/B01IH7SGCQ?plpRedirect=mhFallback&ref=clp_hp_h_pc). I'll skip this for now, but likely revisit in the future.
+
+### Volatile Organic Compounds (VOCs)
+
+These are gases produced by sources including aerosol sprays, cleansers and disinfectants, pesticide, candles, and much more. To sound like a broken record one more time... the symptoms of high VOC exposure can include irritation, headache, fatigue, etc. The [MiCS5524](https://www.adafruit.com/product/3199) (\$14.95) can measure for many of these compounds, but as mentioned above, it cannot distinguish which volatile compound is causing a spike.
+
+https://support.atmotube.com/en/articles/10364635-how-does-the-voc-sensor-work
+
+## Building My Proof-of-Concept
+
+### Step 1: Identify the Requirements
+
+
+
+[^air-pollution]: [Air Pollution and Your Health](https://www.niehs.nih.gov/health/topics/agents/air-pollution)
+
+[^co2-decisions]: [Don't hold your breath: indoor CO2 exposure and impaired decision making
+](https://pubmed.ncbi.nlm.nih.gov/23211424/)
+
+[^aqi-tad]: [Technical Assistance Document for the Reporting of Daily Air Quality – the Air Quality Index (AQI)](https://document.airnow.gov/technical-assistance-document-for-the-reporting-of-daily-air-quailty.pdf), Calculating the AQI, Page 18
+
+[^epa-indoor]: [Indoor Pollutants and Sources](https://www.epa.gov/indoor-air-quality-iaq/indoor-pollutants-and-sources), EPA Guidance on Indoor Pollutants
+
+[^who-indoor]: [WHO guidelines for indoor air quality: selected pollutants](https://www.who.int/publications/i/item/9789289002134)
+
+[^rcw-co]: [RCW 19.27.530](https://app.leg.wa.gov/Rcw/default.aspx?cite=19.27.530), Washington State Law on CO Monitoring
+
+[^epa-radon]: [Health Risk of Radon](https://www.epa.gov/radon/health-risk-radon)
+
+[^ul2034]: [UL 2034](https://www.shopulstandards.com/ProductDetail.aspx?UniqueKey=46614), (Available to view for free with an account, page 44 contains the alarm concentration / timing requirements)
+
+[^waul2034]: [WAC 51-51-0314](https://app.leg.wa.gov/wac/default.aspx?cite=51-51-0314)

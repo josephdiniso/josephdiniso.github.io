@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { getBlogPostPath } from "../src/lib/blog.ts";
+import { getBlogPostPath, getReadingMinutes } from "../src/lib/blog.ts";
 
 test("post URLs use padded UTC dates and normalized title slugs", () => {
     assert.equal(getBlogPostPath({
@@ -29,4 +29,13 @@ test("the previous filename-based URL redirects to the dated post", async () => 
     const html = await readFile(new URL("../dist/blog/interactive-diagrams/index.html", import.meta.url), "utf8");
     assert.match(html, /http-equiv="refresh"/i);
     assert.match(html, /url=\/blog\/2026\/11\/08\/test-blog-entry\//);
+});
+
+test("reading time ignores frontmatter, code, math, and markup", () => {
+    const words = (n) => Array(n).fill("word").join(" ");
+    assert.equal(getReadingMinutes(), 1);
+    assert.equal(getReadingMinutes(`---\ntitle: "x"\n---\n${words(220)}`), 1);
+    assert.equal(getReadingMinutes(words(221)), 2);
+    assert.equal(getReadingMinutes(`${words(10)}\n\`\`\`\n${words(1000)}\n\`\`\`\n$$\n${words(1000)}\n$$`), 1);
+    assert.equal(getReadingMinutes(`[${words(221)}](https://example.com/${words(500)})`), 2);
 });

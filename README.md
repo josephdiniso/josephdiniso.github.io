@@ -28,7 +28,9 @@ The `preserve` build format keeps existing `.html` page URLs and directory-style
 
 ## Writing posts
 
-Add a `.md` or `.mdx` file under `src/content/blog/`:
+Create a folder `src/content/blog/<post-name>/` with an `index.md` or `index.mdx`.
+Put the post's images and other files in `<post-name>/assets/` and reference them
+relatively (e.g. `./assets/diagram.png`). The folder name is the old-style URL id.
 
 ```yaml
 ---
@@ -43,8 +45,8 @@ The frontmatter date and title determine the URL:
 `title: "Post title"` with `date: 2026-11-08` becomes `/blog/2026/11/08/post-title/`.
 Dates use UTC; titles become lowercase, hyphenated slugs with accents normalized
 and punctuation removed. Posts must have distinct URLs.
-The `/blog/` listing links to these dated URLs. Old filename-based URLs such as
-`/blog/my-post/` redirect to the dated post while that filename is retained.
+The `/blog/` listing links to these dated URLs. Old folder-name URLs such as
+`/blog/my-post/` redirect to the dated post while that folder name is retained.
 Static hosting uses an HTML redirect page rather than an HTTP 301 response.
 Changing a published title or date also changes its dated URL; previous dated
 URLs are not automatically retained.

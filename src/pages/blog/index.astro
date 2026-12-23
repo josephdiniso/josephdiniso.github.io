@@ -1,7 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 import BlogLayout from "../../layouts/BlogLayout.astro";
-import { getBlogPostPath } from "../../lib/blog";
+import { getBlogPostPath, getReadingMinutes } from "../../lib/blog";
 
 const posts = (await getCollection("blog", ({ data }) => !data.draft))
     .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
@@ -16,6 +16,7 @@ const posts = (await getCollection("blog", ({ data }) => !data.draft))
                 <time datetime={post.data.date.toISOString()}>
                     {post.data.date.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}
                 </time>
+                <span class="reading-time"> · {getReadingMinutes(post.body)} min read</span>
                 <h2><a href={getBlogPostPath(post)}>{post.data.title}</a></h2>
                 <p>{post.data.description}</p>
             </li>

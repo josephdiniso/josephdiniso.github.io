@@ -1,4 +1,5 @@
 ---
+import "katex/dist/katex.min.css";
 import SiteLayout from "./SiteLayout.astro";
 
 interface Props {
@@ -48,7 +49,7 @@ const { title, description } = Astro.props;
         color: var(--text-secondary);
     }
 
-    .blog-page time {
+    .blog-page time, .blog-page .reading-time {
         color: var(--text-secondary);
         font-size: 14px;
     }
@@ -56,6 +57,42 @@ const { title, description } = Astro.props;
     .blog-page img, .blog-page svg {
         max-width: 100%;
         height: auto;
+    }
+
+    .blog-page figure {
+        margin: 24px auto;
+        text-align: center;
+    }
+
+    .blog-page figure img {
+        display: block;
+        margin: 0 auto;
+    }
+
+    .blog-page figcaption {
+        margin-top: 8px;
+        color: var(--text-secondary);
+        font-size: 14px;
+    }
+
+    .blog-page sup:has(> a[data-footnote-ref]) + sup:has(> a[data-footnote-ref])::before {
+        content: ",";
+    }
+
+    .blog-page .footnotes {
+        margin-top: 48px;
+        padding-top: 8px;
+        border-top: 1px solid var(--surface-background);
+        font-size: 15px;
+    }
+
+    .blog-page .footnotes h2 {
+        font-size: 22px;
+    }
+
+    .blog-page .footnotes li {
+        margin-bottom: 6px;
+        overflow-wrap: anywhere;
     }
 
     .blog-page pre {
