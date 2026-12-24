@@ -30,7 +30,8 @@ The `preserve` build format keeps existing `.html` page URLs and directory-style
 
 Create a folder `src/content/blog/<post-name>/` with an `index.md` or `index.mdx`.
 Put the post's images and other files in `<post-name>/assets/` and reference them
-relatively (e.g. `./assets/diagram.png`). The folder name is the old-style URL id.
+relatively (e.g. `./assets/diagram.png`).
+A pre-commit hook (installed by `npm install`) compresses images over 200 KB; run `npm run compress-images` to do it manually. `npm test` (and CI) fails if any post image is larger. The folder name is the old-style URL id.
 
 ```yaml
 ---

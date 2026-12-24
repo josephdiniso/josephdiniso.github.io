@@ -95,6 +95,41 @@ const { title, description } = Astro.props;
         overflow-wrap: anywhere;
     }
 
+    .blog-page blockquote {
+        margin: 24px 0;
+        padding: 4px 16px;
+        border-left: 4px solid var(--border);
+        background: var(--surface-background);
+    }
+
+    .blog-page details {
+        margin: 12px 0 24px;
+    }
+
+    .blog-page summary {
+        cursor: pointer;
+        color: var(--text-secondary);
+    }
+
+    .blog-page table {
+        display: block;
+        margin: 24px 0;
+        overflow-x: auto;
+        border-collapse: collapse;
+        font-size: 15px;
+    }
+
+    .blog-page th,
+    .blog-page td {
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--border);
+        text-align: left;
+    }
+
+    .blog-page th {
+        background: var(--surface-background);
+    }
+
     .blog-page pre {
         padding: 20px;
         overflow-x: auto;

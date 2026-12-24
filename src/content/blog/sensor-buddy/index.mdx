@@ -7,24 +7,28 @@ draft: false
 
 import { Image } from "astro:assets";
 import tomagachi from "./assets/Tomagachi.jpeg";
-import HighLevelDesign from "./assets/HighLevelDesign.png";
+import Mermaid from "../../../components/Mermaid.astro";
+
+> **TL;DR:** To branch out, I am building an embedded smart home device to collect air quality sensor data and display it.
+>
+> **AI;DR:** AI tools were used for research, coding, and proofreading, but every word in this post was written directly by me.
 
 ## Why am I doing this?
 
-My undergraduate degree at Virginia Tech was in computer engineering, which can be best described as if computer science and electrical engineering had a baby. Some of my fondest memories were of creating Arduino smart homes or using an [MSP432](https://en.wikipedia.org/wiki/TI_MSP432) microcontroller to create a Tomagachi.
+My undergraduate degree at Virginia Tech was in computer engineering, which can be best described as if computer science and electrical engineering had a baby. Some of my fondest memories were of creating Arduino smart homes or using an [MSP432](https://en.wikipedia.org/wiki/TI_MSP432) microcontroller to create a Tamagotchi.
 
 <figure>
-    <Image src={tomagachi} alt="Tomagachi implemented on an MSP432 microcontroller" width={400} />
-    <figcaption>My Tomagachi (circa 2020), implemented on an MSP432 microcontroller with a booster pack attached. This took me weeks to implement back then, I wonder how quickly it could be done now with modern AI tools.</figcaption>
+    <Image src={tomagachi} alt="Tamagotchi implemented on an MSP432 microcontroller" width={400} />
+    <figcaption>My Tamagotchi (circa 2020), implemented on an MSP432 microcontroller with a booster pack attached. This took me weeks to implement back then. I wonder how quickly it could be done now with modern AI tools.</figcaption>
 </figure>
 
-Since my undergrad, I've gravitated towards software and have spent the entirety of my (so far, short) professional career working as an SWE. I don't plan on (voluntarily) career switching, but, I've been inspired lately by some awesome hardware projects I've seen such as [Piaf](https://livingmechanisms.com/blog/piaf-in-shenzhen/), a desktop air quality sensor, the [ESPHome](https://esphome.io/) projects, [this thing](https://www.youtube.com/watch?v=t78lDbjub_c), and so much more. Pair this with AI models improving the velocity that I can develop software and hardware as a hobby, and it's worthwhile to dabble in this space.
+Since my undergrad, I've gravitated towards software and have spent the entirety of my (so far, short) professional career working in software engineering. I don't plan on (voluntarily) switching careers, but I've been inspired lately by some awesome hardware projects I've seen such as [Piaf](https://livingmechanisms.com/blog/piaf-in-shenzhen/) - a desktop air quality sensor, the [ESPHome](https://esphome.io/) projects, [this thing](https://www.youtube.com/watch?v=t78lDbjub_c), and so much more. Pair this with AI models improving the velocity that I can develop software and hardware as a hobby, and it's worthwhile to dabble in this space.
 
-I don't have a well-defined end-goal for this, I just want to develop the skills needed to build devices that can solve problems in my life. I'm certain I won't save money by making my own Google Home, Ring camera, or whatever other device I currently use in my home. My devices probably won't be more polished or more secure, but at least they'll be mine. 
+I don't have a well-defined end-goal for this. I just want to develop the skills needed to build devices that can solve problems in my life. I'm certain I won't save money by making my own Google Home, Ring camera, or whatever other device I currently use in my home. My devices probably won't be more polished or more secure, but at least they'll be mine.
 
 ## First Goal - Monitoring Indoor Air Quality
 
-I've been fixating lately on air quality in my apartment. Between the long-term effects of breathing in particulate matter, such as increased risk of cancer, cardiovascular disease, respiratory disease, and so much more[^air-pollution] to the short-term cognitive effects of being in a room with too high of CO2 levels[^co2-decisions], I want to be able to easily collect and aggregate this data in my home.
+I've been fixating lately on air quality in my apartment. Between the long-term effects of breathing in particulate matter, such as increased risk of cancer, cardiovascular disease, respiratory disease[^air-pollution], and the short-term cognitive effects of being in a room with high CO2 levels[^co2-decisions], I want to be able to easily collect and aggregate this data in my home.
 
 To measure outdoor air quality, the EPA created the Air Quality Index (AQI). AQI takes into account five measurements: *ground-level ozone*, *particulate matter*, *carbon monoxide*, *sulfur dioxide*, and *nitrogen dioxide*. AQI is then calculated using a slightly complex formula that incorporates all measurements into a single number ranging from 0 to 500[^aqi-tad]. Unfortunately no such standard exists for indoor air quality, but both the EPA[^epa-indoor] and the WHO[^who-indoor] have extensive documents on indoor air quality. Much of my reading on indoor air quality points to the following main contributors: *carbon monoxide*, *nitrogen dioxide and nitric oxide*, *particulate matter*, *radon*, and *volatile organic compounds*.
 
@@ -32,63 +36,105 @@ If you aren't interested in each of these indoor pollutants, feel free to skip t
 
 ## Indoor Air Pollutants
 
-Most of my knowledge about indoor air quality comes from the EPA's page, [Indoor Air Quality (IAQ)](https://www.epa.gov/indoor-air-quality-iaq/introduction-indoor-air-quality). It's worth a quick read to see what you can do to improve your own home's air.
+Most of my knowledge about indoor air quality comes from the EPA's page, [Indoor Air Quality (IAQ)](https://www.epa.gov/indoor-air-quality-iaq/introduction-indoor-air-quality). It's worth a quick read to see what you can do to improve your own home's air. My notes on the main culprits are below:
 
 ### Carbon Monoxide ($$CO$$)
 
+<details>
+<summary>Details</summary>
+
 Carbon monoxide is a byproduct of burning carbon-based fuels including natural gas, gasoline, charcoal, etc. Symptoms of carbon monoxide exposure include headache, dizziness, chest pain, and much more. Long-term exposure can lead to serious nervous system damage.
 
-Washington State, where I live, requires CO monitoring in all residential homes[^rcw-co]. Carbon monoxide monitors in WA must follow the standard of UL2034[^waul2034][^ul2034], which requires an alarm will sound if CO is monitored at more than 70ppm for 4 hours. In theory, this means I can live for months with a CO level of 50ppm and never know it, despite the desired level of CO in a home to be 0.0ppm. Much of the reason for this higher threshold is that if monitors fired for false positives frequently (e.g., turning on a gas stove temporarily, temporary car exhaust, etc.) then people would become more likely to ignore the monitor when true positives fire.
+Washington State, where I live, requires CO monitors in pretty much all residential homes[^rcw-co]. Like most states, WA adopts International Residential Code (IRC)[^wa-irc], which requires CO monitors comply with UL 2034[^irc-ul2034][^ul2034], a standard on carbon monoxide monitors which requires an alarm to sound within 1 to 4 hours of CO exceeding 70ppm. In theory, this means I can live for months with a CO level of 50ppm and my CO alarm might never fire, despite the desired level of CO in a home being 0.0ppm.
 
-Hobby sensors like the [MiCS5524](https://www.adafruit.com/product/3199) (\$14.95) can detect CO, Ammonia, Ethanol, H2, etc. in the air, measured in ppm, but cannot distinguish which gas is causing a spike. The [SEN0466](https://www.dfrobot.com/product-2508.html) goes for $66.90 and is a dedicated CO sensor. For now I won't include CO monitoring in my device, but perhaps I'll revisit this one later.
+Hobby sensors like the [MiCS5524](https://www.adafruit.com/product/3199) (\$14.95) (which shouldn't be used for safety monitoring) can detect CO, Ammonia, Ethanol, H2, etc. in the air, measured in ppm, but cannot distinguish which gas is causing a spike. The [SEN0466](https://www.dfrobot.com/product-2508.html) goes for $66.90 and is a dedicated CO sensor. For now I won't include CO monitoring in my device, but perhaps I'll revisit this one later.
 
-### Nitrogen Dioxide ($$NO_2$$), Nitric Oxide ($$NO$$)
-
-This is typically a result of poorly vented combustion (e.g., gas stove, cigarette smoke), exposure can cause airway irritation. Unlike carbon monoxide, these chemicals have a distinct odor. Since $$NO_2$$ exposure is not immediately deadly, building codes typically do not require monitoring for it. We could monitor it in our device with something like the [SEN0471](https://www.dfrobot.com/product-2515.html), which is a dedicated $$NO_2$$ sensor that goes for over $150! Since my home is low risk for $$NO_2$$ I will skip this one for now.
-
-### Particulate Matter (PM)
-
-Indoor particulate matter can cause a plethora of issues, including irritation to the eyes, nose, and throat, respiratory and heart issues, and much more. Particulate matter can include dust, pet dander, smoke from fires and cooking, mold spores, biological contaminents, and much more.
-
-PM is measured either in mass per meter cubed ($$\mu g / m^3$$) or with particle number concentration (e.g. particles per 0.1L of air). PM mass concentration is measured in PM1.0, PM2.5, PM10.0, etc., which is the concentration of particles of size $$1.0 \mu m$$ or smaller per cubed meter of air, $$2.5 \mu m$$ or smaller per cubed meter of air, and so forth. Particle number concentration is measured as buckets such as $$0.3 \mu m$$, $$0.5 \mu m$$, etc. and is the count of particles of size $$0.3 \mu m$$ or smaller in 0.1L of air, etc.
-
-Adafruit's [PMSA003I](https://www.adafruit.com/product/4632) will give a measure of both PM mass concentration (PM1.0, PM2.5, PM10.0) and particle number concentration per 0.1L of air ($$0.3 \mu m, 0.5 \mu m, 1.0 \mu m, 2.5 \mu m, 5.0 \mu m, \text{ and } 10 \mu m$$)
-
-https://en.wikipedia.org/wiki/Light_scattering_by_particles
-
-### Radon
-
-The EPA reports Radon as one of the leading causes of Lung Cancer in non-smokers[^epa-radon]. Radon in a home is typically a byproduct of uranium breakdown in the soil underneath the house and varies by region. The EPA has [a map](https://www.epa.gov/system/files/documents/2024-05/radon-zones-map_text_link.pdf) showing radon levels across the US. Measuring Radon usually requires a dedicated test kit, such as the [RD200](https://www.amazon.com/dp/B01IH7SGCQ?plpRedirect=mhFallback&ref=clp_hp_h_pc). I'll skip this for now, but likely revisit in the future.
-
-### Volatile Organic Compounds (VOCs)
-
-These are gases produced by sources including aerosol sprays, cleansers and disinfectants, pesticide, candles, and much more. To sound like a broken record one more time... the symptoms of high VOC exposure can include irritation, headache, fatigue, etc. The [MiCS5524](https://www.adafruit.com/product/3199) (\$14.95) can measure for many of these compounds, but as mentioned above, it cannot distinguish which volatile compound is causing a spike.
-
-https://support.atmotube.com/en/articles/10364635-how-does-the-voc-sensor-work
+</details>
 
 ### Carbon Dioxide ($$CO_2$$)
 
-Carbon dioxide is not listed as an indoor air pollutant by the EPA or the WHO, but high enough levels hav been shown in some studies to degrade human decision-making[^co2-decisions][^cos-pollutant]. $$CO_2$$ in the home is mostly generated by breathing out, as well as combustion. Rooms with poor ventilation can see $$CO_2$$ spike if someone stays in them long enough.
+<details>
+<summary>Details</summary>
+
+Carbon dioxide is not listed as an indoor air pollutant by the EPA or the WHO, but high enough levels have been shown in some studies to degrade human decision-making[^co2-decisions][^co2-pollutant]. $$CO_2$$ in the home is mostly generated by breathing out, as well as combustion. Rooms with poor ventilation can see $$CO_2$$ spike if someone stays in them long enough.
 
 The [SCD-41](https://www.adafruit.com/product/5190) can detect $$CO_2$$ in a range of 400-5000ppm, and supports single-shot measurements, which can help reduce overall power consumption.
+
+</details>
+
+### Particulate Matter (PM)
+
+<details>
+<summary>Details</summary>
+
+Indoor particulate matter can cause a plethora of issues, including irritation to the eyes, nose, and throat, respiratory and heart issues, and much more. Particulate matter can include dust, pet dander, smoke from fires and cooking, mold spores, biological contaminants, and much more.
+
+PM is measured either in mass per cubic meter ($$\mu g / m^3$$) or with particle number concentration (e.g. particles per 0.1L of air). PM mass concentration is measured in PM1.0, PM2.5, PM10.0, etc., which is the concentration of particles of size $$1.0 \mu m$$ or smaller per cubic meter of air, $$2.5 \mu m$$ or smaller per cubic meter of air, and so forth. Particle number concentration is measured as buckets such as $$0.3 \mu m$$, $$0.5 \mu m$$, etc. and is the count of particles of size $$0.3 \mu m$$ or larger in 0.1L of air, etc.
+
+Adafruit's [PMSA003I](https://www.adafruit.com/product/4632) will give a measure of both PM mass concentration (PM1.0, PM2.5, PM10.0) and particle number concentration per 0.1L of air ($$0.3 \mu m, 0.5 \mu m, 1.0 \mu m, 2.5 \mu m, 5.0 \mu m, \text{ and } 10 \mu m$$).
+
+https://en.wikipedia.org/wiki/Light_scattering_by_particles
+
+</details>
+
+### Volatile Organic Compounds (VOCs)
+
+<details>
+<summary>Details</summary>
+
+These are gases produced by sources including aerosol sprays, cleansers and disinfectants, pesticides, candles, and much more. To sound like a broken record one more time... the symptoms of high VOC exposure can include irritation, headache, fatigue, etc. The [MiCS5524](https://www.adafruit.com/product/3199) (\$14.95) can measure for many of these compounds, but as mentioned above, it cannot distinguish which volatile compound is causing a spike.
+
+https://support.atmotube.com/en/articles/10364635-how-does-the-voc-sensor-work
+
+</details>
+
+### Radon
+
+<details>
+<summary>Details</summary>
+
+The EPA reports radon as one of the leading causes of lung cancer in non-smokers[^epa-radon]. Radon in a home is typically a byproduct of uranium breakdown in the soil underneath the house and varies by region. The EPA has [a map](https://www.epa.gov/system/files/documents/2024-05/radon-zones-map_text_link.pdf) showing radon levels across the US. Measuring radon usually requires a dedicated test kit, such as the [RD200](https://www.amazon.com/dp/B01IH7SGCQ). I'll skip this for now, but likely revisit in the future.
+
+</details>
+
+### Nitrogen Dioxide ($$NO_2$$), Nitric Oxide ($$NO$$)
+
+<details>
+<summary>Details</summary>
+
+$$NO_2$$ and $$NO$$ are typically a result of poorly vented combustion such as from a gas stove, cigarette smoke, etc. Exposure can cause airway irritation. Unlike carbon monoxide, these chemicals have a distinct odor. Since $$NO_2$$ exposure is not immediately deadly, building codes typically do not require monitoring for it. We could monitor it in our device with something like the [SEN0471](https://www.dfrobot.com/product-2515.html), which is a dedicated $$NO_2$$ sensor that goes for over $150! Since my home is low risk for $$NO_2$$ I will skip this one for now.
+
+</details>
+
+### Summary
+
+| Pollutant | Main sources | Sensor option | Price | In my device? |
+| --- | --- | --- | --- | --- |
+| Carbon monoxide ($$CO$$) | Burning carbon-based fuels | [SEN0466](https://www.dfrobot.com/product-2508.html) | \$66.90 | Not yet |
+| Carbon dioxide ($$CO_2$$) | Breathing, combustion | [SCD-41](https://www.adafruit.com/product/5190) | \$49.95 | Yes |
+| Particulate matter (PM) | Dust, pet dander, smoke, mold spores | [PMSA003I](https://www.adafruit.com/product/4632) | \$44.95 | Yes |
+| VOCs | Aerosol sprays, cleansers, pesticides, candles | [MiCS5524](https://www.adafruit.com/product/3199) | \$14.95 | Not yet |
+| Radon | Uranium breakdown in the soil | [RD200](https://www.amazon.com/dp/B01IH7SGCQ) | n/a | Not yet |
+| Nitrogen dioxide ($$NO_2$$) and nitric oxide ($$NO$$) | Poorly vented combustion, cigarette smoke | [SEN0471](https://www.dfrobot.com/product-2515.html) | \$150+ | No |
 
 ## Building My Proof-of-Concept
 
 ### Step 1: Identify the Requirements
 
-I am going to forego a formal requirements analysis, and just focus on some high-level goals.
+I want to create a small device to collect CO2, PM (particulate matter), temperature, and humidity data. The device will display the data on an eInk display and send it to a central server to be aggregated.
 
-1. Overview: I want to create a small device to collect CO2, PM (particulate matter), temperature, and humidity data. The device will display the data on an e-ink display and send it to a central server to be aggregated.
-2. Cost: I have no cost requirement, however I do want to get to a point where I can create multiple of this device for under $100 each.
-3. Battery life: I want the device to last at least 14 days without a recharge.
-4. Sensor frequency: I want the device to collect sensor data at least every 60 seconds.
-5. Extensibility: I want to easily extend this device to include additional sensors in the future, such as a *volatile organic compound* (VOC) sensor.
+I am going to forgo a formal requirements analysis, and just focus on some high-level goals.
+
+1. Cost: I have no cost requirement for my PoC; however, I do want to get to a point where I can create multiple of this device for under $100 each.
+2. Battery life: I want the device to last at least 14 days without a recharge.
+3. Sensor frequency: I want the device to collect sensor data at least every 60 seconds.
+4. Extensibility: I want to easily extend this device to include additional sensors in the future, such as a VOC sensor.
 
 ### Hardware Needed
 
 #### 1. Microcontroller
 
-The microcontroller is the heart of this project. I need it to collect sensor data, write to the eInk display, and send the data to some server over WiFi or Bluetooth. My research almost always pointed me to the ESP32 family of microcontrollers. Most variants support WiFi and Bluetooth, it can consume very little power during hibernation, and is frequently used for similar projects.
+The microcontroller is the heart of this project. I need it to collect sensor data, write to the eInk display, and send the data to some server over WiFi or Bluetooth. My research almost always pointed me to the ESP32 family of microcontrollers. Most variants support WiFi and Bluetooth, consume very little power during hibernation, and are frequently used for similar projects.
 
 I purchased the [ESP32 Feather V2 with Headers attached](https://www.adafruit.com/product/5900) - \$20.95.
 
@@ -106,7 +152,7 @@ For measuring CO2, temperature, and humidity, I got the [SCD-41](https://www.ada
 
 I think I went overkill and got a [3.7V 4400mAh battery](https://www.adafruit.com/product/354) - \$19.95. I don't have the slightest clue how to predict the power consumption of my device. Once I can make a more informed decision about power consumption, I will likely get a smaller battery.
 
-Something to note is that I won't have an easy way for the device to detect that battery power is low. I will likely need something like a [Fuel Gauge and Battery Monitor](https://www.adafruit.com/product/5580?srsltid=AY6E9606pScHGDw69_aBl9goQV_z8QjL-MmplpjH0cwA1ZzM-U5Mw2C2) (\$5.95) to accurately report battery capacity.
+The battery plugs in to the ESP32 feather board, and the feather board supports recharging the battery from USB-C. The battery has an internal protection circuit to protect against overcharging, but I still need to be careful about the battery overheating. The ESP32 feather board also supports estimating battery percentage using a voltage divider, which gives a rough estimate of the battery's remaining percentage. If I wanted to get a more accurate estimate of battery percentage, I could use something like a dedicated fuel gauge / battery monitor. A fuel gauge circuit can estimate remaining battery level by measuring input and output current. I'll stick with the rough estimate using the voltage divider for now.
 
 #### 5. Miscellaneous
 
@@ -118,15 +164,31 @@ To write to the eInk display, I bought an [eInk Feather Friend](https://www.adaf
 
 #### Total Cost
 
+| Item | Price |
+| --- | --- |
+| [ESP32 Feather V2](https://www.adafruit.com/product/5900) | \$20.95 |
+| [3.7" eInk display](https://www.adafruit.com/product/6395) | \$22.50 |
+| [PMSA003I](https://www.adafruit.com/product/4632) | \$44.95 |
+| [SCD-41](https://www.adafruit.com/product/5190) | \$49.95 |
+| [3.7V 4400mAh battery](https://www.adafruit.com/product/354) | \$19.95 |
+| [4-Pin I2C cables](https://www.adafruit.com/product/5384) (x2) | \$2.50 |
+| [FPC extender](https://www.adafruit.com/product/4524) | \$0.95 |
+| [FPC extension cable](https://www.adafruit.com/product/4230) | \$1.50 |
+| [eInk Feather Friend](https://www.adafruit.com/product/4446) | \$8.95 |
+| **Total** | **\$172.20** |
+
 \$172.20. Not exactly cheap. It's a problem for another day to figure out how to bring the price down to under \$100.
 
 ### High-Level Design
 
-I worked with GPT-6 Astra to figure out how to connect the various components and then drew the high-level design here:
+I worked with GPT-6 Astra to figure out how to connect the various components and ensure compatibility. Then I drew the high-level design here:
 
-<figure>
-    <Image src={HighLevelDesign} alt="High-level design of my proof-of-concept device" width={700} />
-</figure>
+<Mermaid chart={`flowchart LR
+    Battery["3.7V 4400mAh Battery Pack"] <--> ESP32["ESP32 Feather V2 Microcontroller"]
+    ESP32 <-- I2C --> SCD41["SCD-41 CO2, Temperature, Humidity"]
+    SCD41 <-- I2C --> PMSA["PMSA003I Air Quality Breakout"]
+    ESP32 <--> Friend["eInk Feather Friend"]
+    Friend <-- "24 pin eInk Extension Cable" --> Display["3.7in eInk Display"]`} />
 
 [^air-pollution]: [Air Pollution and Your Health](https://www.niehs.nih.gov/health/topics/agents/air-pollution)
 
@@ -147,4 +209,6 @@ I worked with GPT-6 Astra to figure out how to connect the various components an
 
 [^ul2034]: [UL 2034](https://www.shopulstandards.com/ProductDetail.aspx?UniqueKey=46614), (Available to view for free with an account, page 44 contains the alarm concentration / timing requirements)
 
-[^waul2034]: [WAC 51-51-0314](https://app.leg.wa.gov/wac/default.aspx?cite=51-51-0314)
+[^irc-ul2034]: [2021 IRC, Chapter 3 R315.1.1 Listings](https://codes.iccsafe.org/content/IRC2021P3/chapter-3-building-planning#IRC2021P3_Pt03_Ch03_SecR315.1.1)
+
+[^wa-irc]: [RCW 19.27.031](https://app.leg.wa.gov/rcw/default.aspx?cite=19.27.031)

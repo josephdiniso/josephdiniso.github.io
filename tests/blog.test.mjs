@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import test from "node:test";
+import { findImages, MAX_BYTES } from "../scripts/images.mjs";
 import { getBlogPostPath, getReadingMinutes } from "../src/lib/blog.ts";
 
 test("post URLs use padded UTC dates and normalized title slugs", () => {
@@ -38,4 +39,10 @@ test("reading time ignores frontmatter, code, math, and markup", () => {
     assert.equal(getReadingMinutes(words(221)), 2);
     assert.equal(getReadingMinutes(`${words(10)}\n\`\`\`\n${words(1000)}\n\`\`\`\n$$\n${words(1000)}\n$$`), 1);
     assert.equal(getReadingMinutes(`[${words(221)}](https://example.com/${words(500)})`), 2);
+});
+
+test("blog images are within the size limit (run npm run compress-images)", async () => {
+    for (const path of await findImages()) {
+        assert.ok((await stat(path)).size <= MAX_BYTES, `${path} exceeds ${MAX_BYTES} bytes`);
+    }
 });

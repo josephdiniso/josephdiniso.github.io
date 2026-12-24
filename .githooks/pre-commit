@@ -1,0 +1,4 @@
+#!/bin/sh
+command -v node >/dev/null || . "$HOME/.nvm/nvm.sh" >/dev/null 2>&1
+npm run --silent compress-images || exit 1
+git add -u -- 'src/content/blog/*'
