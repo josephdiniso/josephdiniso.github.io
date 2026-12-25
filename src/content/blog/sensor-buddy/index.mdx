@@ -9,7 +9,7 @@ import { Image } from "astro:assets";
 import tomagachi from "./assets/Tomagachi.jpeg";
 import Mermaid from "../../../components/Mermaid.astro";
 
-> **TL;DR:** To branch out, I am building an embedded smart home device to collect air quality sensor data and display it.
+> **TL;DR:** To branch out, I am building an embedded smart home device to collect air quality sensor data and display it both on an eInk display and on a web app.
 >
 > **AI;DR:** AI tools were used for research, coding, and proofreading, but every word in this post was written directly by me.
 
@@ -31,8 +31,6 @@ I don't have a well-defined end-goal for this. I just want to develop the skills
 I've been fixating lately on air quality in my apartment. Between the long-term effects of breathing in particulate matter, such as increased risk of cancer, cardiovascular disease, respiratory disease[^air-pollution], and the short-term cognitive effects of being in a room with high CO2 levels[^co2-decisions], I want to be able to easily collect and aggregate this data in my home.
 
 To measure outdoor air quality, the EPA created the Air Quality Index (AQI). AQI takes into account five measurements: *ground-level ozone*, *particulate matter*, *carbon monoxide*, *sulfur dioxide*, and *nitrogen dioxide*. AQI is then calculated using a slightly complex formula that incorporates all measurements into a single number ranging from 0 to 500[^aqi-tad]. Unfortunately no such standard exists for indoor air quality, but both the EPA[^epa-indoor] and the WHO[^who-indoor] have extensive documents on indoor air quality. Much of my reading on indoor air quality points to the following main contributors: *carbon monoxide*, *nitrogen dioxide and nitric oxide*, *particulate matter*, *radon*, and *volatile organic compounds*.
-
-If you aren't interested in each of these indoor pollutants, feel free to skip to [the next section](#building-my-proof-of-concept).
 
 ## Indoor Air Pollutants
 
