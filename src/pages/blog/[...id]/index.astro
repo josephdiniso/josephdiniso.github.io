@@ -28,7 +28,12 @@ const postPath = getBlogPostPath(post);
 if (Astro.params.id !== postPath.slice("/blog/".length, -1)) {
     return Astro.redirect(postPath, 301);
 }
-const { Content } = await render(post);
+const { Content, remarkPluginFrontmatter } = await render(post);
+const sections: { id: string; html: string; children: { id: string; html: string }[] }[] = [];
+for (const { depth, id, html } of remarkPluginFrontmatter.toc ?? []) {
+    if (depth === 2 || (depth === 3 && sections.length === 0)) sections.push({ id, html, children: [] });
+    else if (depth === 3) sections.at(-1)!.children.push({ id, html });
+}
 ---
 
 <BlogLayout title={post.data.title} description={post.data.description}>
@@ -39,6 +44,51 @@ const { Content } = await render(post);
             {post.data.date.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}
         </time>
         <span class="reading-time"> · {getReadingMinutes(post.body)} min read</span>
-        <Content />
+        <div class="post-body">
+            {sections.length >= 3 && (
+                <nav class="toc" aria-labelledby="toc-title">
+                    <h2 id="toc-title">Contents</h2>
+                    <ol>
+                        {sections.map(({ id, html, children }) => (
+                            <li>
+                                <a href={`#${id}`} set:html={html} />
+                                {children.length > 0 && (
+                                    <ol>
+                                        {children.map((child) => <li><a href={`#${child.id}`} set:html={child.html} /></li>)}
+                                    </ol>
+                                )}
+                            </li>
+                        ))}
+                    </ol>
+                </nav>
+            )}
+            <div class="post-content">
+                <Content />
+            </div>
+        </div>
     </article>
 </BlogLayout>
+
+<script>
+    const links = [...document.querySelectorAll<HTMLAnchorElement>(".toc a")];
+    const targets = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+    let frame = 0;
+
+    const highlight = () => {
+        frame = 0;
+        const offset = document.getElementById("header")!.offsetHeight + 32;
+        let current = -1;
+        targets.forEach((target, index) => {
+            if (target && target.getBoundingClientRect().top <= offset) current = index;
+        });
+        links.forEach((link, index) => {
+            if (index === current) link.setAttribute("aria-current", "location");
+            else link.removeAttribute("aria-current");
+        });
+    };
+
+    if (links.length > 0) {
+        addEventListener("scroll", () => { frame ||= requestAnimationFrame(highlight); }, { passive: true });
+        highlight();
+    }
+</script>

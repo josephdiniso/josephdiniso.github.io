@@ -1,38 +1,45 @@
 ---
-title: "Building a Sensor Buddy, Part 1"
-description: "Documenting my journey building a hardware sensor dashboard."
-date: 2026-12-21
+title: "Sensor Buddy: An Embedded Air Quality Dashboard, Part 1"
+description: "Making a plan for my embedded air quality device"
+date: 2026-12-26
 draft: false
 ---
 
 import { Image } from "astro:assets";
 import tomagachi from "./assets/Tomagachi.jpeg";
+import components from "./assets/Components.jpeg";
+import eInkConnector from "./assets/eInk24PinConnector.png";
+import featherFriendHeaderPins from "./assets/FeatherFriendHeaderPins.png";
 import Mermaid from "../../../components/Mermaid.astro";
+import Waveform from "../../../components/Waveform.astro";
+import CoAlarmChart from "../../../components/CoAlarmChart.astro";
+import ParticleSizes from "../../../components/ParticleSizes.astro";
+import ParticleSensor from "../../../components/ParticleSensor.astro";
 
 > **TL;DR:** To branch out, I am building an embedded smart home device to collect air quality sensor data and display it both on an eInk display and on a web app.
 >
-> **AI;DR:** AI tools were used for research, coding, and proofreading, but every word in this post was written directly by me.
+> **AI;DR:** AI tools were used for research, coding, proofreading, and generating interactive diagrams. However, every word in this post was written directly by me.
 
 ## Why am I doing this?
 
 My undergraduate degree at Virginia Tech was in computer engineering, which can be best described as if computer science and electrical engineering had a baby. Some of my fondest memories were of creating Arduino smart homes or using an [MSP432](https://en.wikipedia.org/wiki/TI_MSP432) microcontroller to create a Tamagotchi.
 
 <figure>
-    <Image src={tomagachi} alt="Tamagotchi implemented on an MSP432 microcontroller" width={400} />
+    <Image src={tomagachi} data-full={tomagachi.src} alt="Tamagotchi implemented on an MSP432 microcontroller" width={400} />
     <figcaption>My Tamagotchi (circa 2020), implemented on an MSP432 microcontroller with a booster pack attached. This took me weeks to implement back then. I wonder how quickly it could be done now with modern AI tools.</figcaption>
 </figure>
 
-Since my undergrad, I've gravitated towards software and have spent the entirety of my (so far, short) professional career working in software engineering. I don't plan on (voluntarily) switching careers, but I've been inspired lately by some awesome hardware projects I've seen such as [Piaf](https://livingmechanisms.com/blog/piaf-in-shenzhen/) - a desktop air quality sensor, the [ESPHome](https://esphome.io/) projects, [this thing](https://www.youtube.com/watch?v=t78lDbjub_c), and so much more. Pair this with AI models improving the velocity that I can develop software and hardware as a hobby, and it's worthwhile to dabble in this space.
+Since my undergrad, I've gravitated towards software and have spent the entirety of my (so far, short) professional career working in software engineering. I don't plan on (voluntarily) switching careers, but I've been inspired lately by some awesome hardware projects I've seen such as [Piaf](https://livingmechanisms.com/blog/piaf-in-shenzhen/) - a desktop air quality sensor, the [ESPHome](https://esphome.io/) projects, [this thing](https://www.youtube.com/watch?v=t78lDbjub_c), and so much more. Pair this with AI models improving the velocity at which I can develop software and hardware as a hobby, and it's worthwhile to dabble in this space.
 
 I don't have a well-defined end-goal for this. I just want to develop the skills needed to build devices that can solve problems in my life. I'm certain I won't save money by making my own Google Home, Ring camera, or whatever other device I currently use in my home. My devices probably won't be more polished or more secure, but at least they'll be mine.
 
-## First Goal - Monitoring Indoor Air Quality
+## My First Goal: Monitoring Indoor Air Quality
 
 I've been fixating lately on air quality in my apartment. Between the long-term effects of breathing in particulate matter, such as increased risk of cancer, cardiovascular disease, respiratory disease[^air-pollution], and the short-term cognitive effects of being in a room with high CO2 levels[^co2-decisions], I want to be able to easily collect and aggregate this data in my home.
 
-To measure outdoor air quality, the EPA created the Air Quality Index (AQI). AQI takes into account five measurements: *ground-level ozone*, *particulate matter*, *carbon monoxide*, *sulfur dioxide*, and *nitrogen dioxide*. AQI is then calculated using a slightly complex formula that incorporates all measurements into a single number ranging from 0 to 500[^aqi-tad]. Unfortunately no such standard exists for indoor air quality, but both the EPA[^epa-indoor] and the WHO[^who-indoor] have extensive documents on indoor air quality. Much of my reading on indoor air quality points to the following main contributors: *carbon monoxide*, *nitrogen dioxide and nitric oxide*, *particulate matter*, *radon*, and *volatile organic compounds*.
+To measure outdoor air quality, the EPA created the Air Quality Index (AQI). AQI takes into account five measurements: *ground-level ozone*, *particulate matter*, *carbon monoxide*, *sulfur dioxide*, and *nitrogen dioxide*. AQI is then calculated using a slightly complex formula for each pollutant giving a number from 0 to 500. The reported AQI is taken as the largest of the per-pollutant indices[^aqi-tad]. Unfortunately no such standard exists for indoor air quality, but both the EPA[^epa-indoor] and the WHO[^who-indoor] have extensive documents on indoor air quality. Much of my reading on indoor air quality points to the following main contributors: *carbon monoxide*, *nitrogen dioxide and nitric oxide*, *particulate matter*, *radon*, and *volatile organic compounds*.
 
-## Indoor Air Pollutants
+## Understanding Indoor Air Pollutants
 
 Most of my knowledge about indoor air quality comes from the EPA's page, [Indoor Air Quality (IAQ)](https://www.epa.gov/indoor-air-quality-iaq/introduction-indoor-air-quality). It's worth a quick read to see what you can do to improve your own home's air. My notes on the main culprits are below:
 
@@ -43,9 +50,11 @@ Most of my knowledge about indoor air quality comes from the EPA's page, [Indoor
 
 Carbon monoxide is a byproduct of burning carbon-based fuels including natural gas, gasoline, charcoal, etc. Symptoms of carbon monoxide exposure include headache, dizziness, chest pain, and much more. Long-term exposure can lead to serious nervous system damage.
 
-Washington State, where I live, requires CO monitors in pretty much all residential homes[^rcw-co]. Like most states, WA adopts International Residential Code (IRC)[^wa-irc], which requires CO monitors comply with UL 2034[^irc-ul2034][^ul2034], a standard on carbon monoxide monitors which requires an alarm to sound within 1 to 4 hours of CO exceeding 70ppm. In theory, this means I can live for months with a CO level of 50ppm and my CO alarm might never fire, despite the desired level of CO in a home being 0.0ppm.
+Washington State, where I live, requires CO monitors in pretty much all residential homes[^rcw-co]. Like most states, WA adopts International Residential Code (IRC)[^wa-irc], which requires CO monitors comply with UL 2034[^irc-ul2034][^ul2034], a standard on carbon monoxide monitors which requires an alarm to sound within 1 to 4 hours of CO at 70ppm. In theory, this means I can live for months with a CO level of 50ppm and my CO alarm might never fire.
 
-Hobby sensors like the [MiCS5524](https://www.adafruit.com/product/3199) (\$14.95) (which shouldn't be used for safety monitoring) can detect CO, Ammonia, Ethanol, H2, etc. in the air, measured in ppm, but cannot distinguish which gas is causing a spike. The [SEN0466](https://www.dfrobot.com/product-2508.html) goes for $66.90 and is a dedicated CO sensor. For now I won't include CO monitoring in my device, but perhaps I'll revisit this one later.
+<CoAlarmChart />
+
+Hobby sensors like the [MiCS5524](https://www.adafruit.com/product/3199) (\$14.95) (which shouldn't be used for safety monitoring) can detect CO, Ammonia, Ethanol, H2, etc. in the air, but cannot distinguish which gas is causing a spike. The [SEN0466](https://www.dfrobot.com/product-2508.html) goes for $66.90 and is a dedicated CO sensor. For now I won't include CO monitoring in my device, but perhaps I'll revisit this one later.
 
 </details>
 
@@ -56,7 +65,7 @@ Hobby sensors like the [MiCS5524](https://www.adafruit.com/product/3199) (\$14.9
 
 Carbon dioxide is not listed as an indoor air pollutant by the EPA or the WHO, but high enough levels have been shown in some studies to degrade human decision-making[^co2-decisions][^co2-pollutant]. $$CO_2$$ in the home is mostly generated by breathing out, as well as combustion. Rooms with poor ventilation can see $$CO_2$$ spike if someone stays in them long enough.
 
-The [SCD-41](https://www.adafruit.com/product/5190) can detect $$CO_2$$ in a range of 400-5000ppm, and supports single-shot measurements, which can help reduce overall power consumption.
+The [SCD-41](https://www.adafruit.com/product/5190) accurately detects $$CO_2$$ in a range of 400-5000ppm, and supports single-shot measurements, which can help reduce overall power consumption.
 
 </details>
 
@@ -69,9 +78,25 @@ Indoor particulate matter can cause a plethora of issues, including irritation t
 
 PM is measured either in mass per cubic meter ($$\mu g / m^3$$) or with particle number concentration (e.g. particles per 0.1L of air). PM mass concentration is measured in PM1.0, PM2.5, PM10.0, etc., which is the concentration of particles of size $$1.0 \mu m$$ or smaller per cubic meter of air, $$2.5 \mu m$$ or smaller per cubic meter of air, and so forth. Particle number concentration is measured as buckets such as $$0.3 \mu m$$, $$0.5 \mu m$$, etc. and is the count of particles of size $$0.3 \mu m$$ or larger in 0.1L of air, etc.
 
+<ParticleSizes />
+
 Adafruit's [PMSA003I](https://www.adafruit.com/product/4632) will give a measure of both PM mass concentration (PM1.0, PM2.5, PM10.0) and particle number concentration per 0.1L of air ($$0.3 \mu m, 0.5 \mu m, 1.0 \mu m, 2.5 \mu m, 5.0 \mu m, \text{ and } 10 \mu m$$).
 
-https://en.wikipedia.org/wiki/Light_scattering_by_particles
+#### How do sensors estimate PM?
+
+Detecting particulate matter is actually quite fascinating. The PMSA003I uses an optical particle counter (OPC) to estimate particle count and size[^pm-sensor-datasheet]. OPCs point a laser through an air channel, so that particles in the air flowing through the channel scatter the laser's light. A photodiode captures scattered light and the chip uses [Mie scattering](https://en.wikipedia.org/wiki/Mie_scattering) to estimate each particle's size based on how much light it scatters. The chip then sorts the counts by size. The chip estimates the mass by assuming a typical particle shape and density. Mie scattering is far too complex for me to understand. Perhaps a future post can be dedicated to understanding it.
+
+<ParticleSensor />
+
+An OPC only sees how much light gets scattered. This means it provides a rough estimate for particle count and mass. Some issues with OPCs include:
+- The sensor does not know the material of the particles
+    - Different materials absorb and scatter light differently
+    - Densities vary by material
+- The sensor does not know the shape of the particles
+    - The sensor assumes a spherical shape
+- The sensor does not know the humidity
+    - High humidity causes particles to swell
+- The sensor can treat two particles crossing the beam together as one larger particle
 
 </details>
 
@@ -82,8 +107,6 @@ https://en.wikipedia.org/wiki/Light_scattering_by_particles
 
 These are gases produced by sources including aerosol sprays, cleansers and disinfectants, pesticides, candles, and much more. To sound like a broken record one more time... the symptoms of high VOC exposure can include irritation, headache, fatigue, etc. The [MiCS5524](https://www.adafruit.com/product/3199) (\$14.95) can measure for many of these compounds, but as mentioned above, it cannot distinguish which volatile compound is causing a spike.
 
-https://support.atmotube.com/en/articles/10364635-how-does-the-voc-sensor-work
-
 </details>
 
 ### Radon
@@ -91,7 +114,7 @@ https://support.atmotube.com/en/articles/10364635-how-does-the-voc-sensor-work
 <details>
 <summary>Details</summary>
 
-The EPA reports radon as one of the leading causes of lung cancer in non-smokers[^epa-radon]. Radon in a home is typically a byproduct of uranium breakdown in the soil underneath the house and varies by region. The EPA has [a map](https://www.epa.gov/system/files/documents/2024-05/radon-zones-map_text_link.pdf) showing radon levels across the US. Measuring radon usually requires a dedicated test kit, such as the [RD200](https://www.amazon.com/dp/B01IH7SGCQ). I'll skip this for now, but likely revisit in the future.
+The EPA reports radon as one of the leading causes of lung cancer in non-smokers[^epa-radon]. Radon in a home is typically a byproduct of uranium breakdown in the soil underneath the house and varies by region. The EPA has [a map](https://www.epa.gov/system/files/documents/2024-05/radon-zones-map_text_link.pdf) showing radon levels across the US. Measuring radon usually requires a dedicated monitor, such as the [RD200](https://www.amazon.com/dp/B01IH7SGCQ). I'll skip this for now, but likely revisit in the future.
 
 </details>
 
@@ -100,22 +123,22 @@ The EPA reports radon as one of the leading causes of lung cancer in non-smokers
 <details>
 <summary>Details</summary>
 
-$$NO_2$$ and $$NO$$ are typically a result of poorly vented combustion such as from a gas stove, cigarette smoke, etc. Exposure can cause airway irritation. Unlike carbon monoxide, these chemicals have a distinct odor. Since $$NO_2$$ exposure is not immediately deadly, building codes typically do not require monitoring for it. We could monitor it in our device with something like the [SEN0471](https://www.dfrobot.com/product-2515.html), which is a dedicated $$NO_2$$ sensor that goes for over $150! Since my home is low risk for $$NO_2$$ I will skip this one for now.
+$$NO_2$$ and $$NO$$ are typically a result of poorly vented combustion such as from a gas stove, cigarette smoke, etc. Exposure can cause airway irritation. Unlike carbon monoxide, $$NO_2$$ has a distinct odor. Since $$NO_2$$ exposure is not immediately deadly, building codes typically do not require monitoring for it. We could monitor it in our device with something like the [SEN0471](https://www.dfrobot.com/product-2515.html), which is a dedicated $$NO_2$$ sensor that goes for over $150! Since my home is low risk for $$NO_2$$ I will skip this one for now.
 
 </details>
 
-### Summary
+### Summary of Indoor Air Pollutants
 
 | Pollutant | Main sources | Sensor option | Price | In my device? |
 | --- | --- | --- | --- | --- |
-| Carbon monoxide ($$CO$$) | Burning carbon-based fuels | [SEN0466](https://www.dfrobot.com/product-2508.html) | \$66.90 | Not yet |
-| Carbon dioxide ($$CO_2$$) | Breathing, combustion | [SCD-41](https://www.adafruit.com/product/5190) | \$49.95 | Yes |
-| Particulate matter (PM) | Dust, pet dander, smoke, mold spores | [PMSA003I](https://www.adafruit.com/product/4632) | \$44.95 | Yes |
-| VOCs | Aerosol sprays, cleansers, pesticides, candles | [MiCS5524](https://www.adafruit.com/product/3199) | \$14.95 | Not yet |
-| Radon | Uranium breakdown in the soil | [RD200](https://www.amazon.com/dp/B01IH7SGCQ) | n/a | Not yet |
-| Nitrogen dioxide ($$NO_2$$) and nitric oxide ($$NO$$) | Poorly vented combustion, cigarette smoke | [SEN0471](https://www.dfrobot.com/product-2515.html) | \$150+ | No |
+| Carbon monoxide ($$CO$$) | Burning carbon-based fuels | [SEN0466](https://www.dfrobot.com/product-2508.html) | \$66.90 | <span role="img" aria-label="Soon" title="Soon">⏳</span> |
+| Carbon dioxide ($$CO_2$$) | Breathing, combustion | [SCD-41](https://www.adafruit.com/product/5190) | \$49.95 | <span role="img" aria-label="Yes" title="Yes">✅</span> |
+| Particulate matter (PM) | Dust, pet dander, smoke, mold spores | [PMSA003I](https://www.adafruit.com/product/4632) | \$44.95 | <span role="img" aria-label="Yes" title="Yes">✅</span> |
+| VOCs | Aerosol sprays, cleansers, pesticides, candles | [MiCS5524](https://www.adafruit.com/product/3199) | \$14.95 | <span role="img" aria-label="Soon" title="Soon">⏳</span> |
+| Radon | Uranium breakdown in the soil | [RD200](https://www.amazon.com/dp/B01IH7SGCQ) | n/a | <span role="img" aria-label="Soon" title="Soon">⏳</span> |
+| Nitrogen dioxide ($$NO_2$$) and nitric oxide ($$NO$$) | Poorly vented combustion, cigarette smoke | [SEN0471](https://www.dfrobot.com/product-2515.html) | \$150+ | <span role="img" aria-label="No" title="No">❌</span> |
 
-## Building My Proof-of-Concept
+## Planning My Proof-of-Concept
 
 ### Step 1: Identify the Requirements
 
@@ -123,12 +146,12 @@ I want to create a small device to collect CO2, PM (particulate matter), tempera
 
 I am going to forgo a formal requirements analysis, and just focus on some high-level goals.
 
-1. Cost: I have no cost requirement for my PoC; however, I do want to get to a point where I can create multiple of this device for under $100 each.
+1. Cost: I have no cost requirement for my PoC; however, I do want to get to a point where I can create multiple of these devices for under $100 each.
 2. Battery life: I want the device to last at least 14 days without a recharge.
 3. Sensor frequency: I want the device to collect sensor data at least every 60 seconds.
 4. Extensibility: I want to easily extend this device to include additional sensors in the future, such as a VOC sensor.
 
-### Hardware Needed
+### Step 2: Choosing the Hardware
 
 #### 1. Microcontroller
 
@@ -150,7 +173,7 @@ For measuring CO2, temperature, and humidity, I got the [SCD-41](https://www.ada
 
 I think I went overkill and got a [3.7V 4400mAh battery](https://www.adafruit.com/product/354) - \$19.95. I don't have the slightest clue how to predict the power consumption of my device. Once I can make a more informed decision about power consumption, I will likely get a smaller battery.
 
-The battery plugs in to the ESP32 feather board, and the feather board supports recharging the battery from USB-C. The battery has an internal protection circuit to protect against overcharging, but I still need to be careful about the battery overheating. The ESP32 feather board also supports estimating battery percentage using a voltage divider, which gives a rough estimate of the battery's remaining percentage. If I wanted to get a more accurate estimate of battery percentage, I could use something like a dedicated fuel gauge / battery monitor. A fuel gauge circuit can estimate remaining battery level by measuring input and output current. I'll stick with the rough estimate using the voltage divider for now.
+The battery plugs into the ESP32 Feather board, and the board supports recharging the battery from USB-C. The battery has an internal protection circuit to protect against overcharging, but I still need to be careful about the battery overheating. The ESP32 Feather board also supports estimating battery percentage using a voltage divider, which gives a rough estimate of the battery's remaining percentage. If I wanted to get a more accurate estimate of battery percentage, I could use something like a dedicated fuel gauge / battery monitor. A fuel gauge circuit can estimate remaining battery level by measuring input and output current. I'll stick with the rough estimate using the voltage divider for now.
 
 #### 5. Miscellaneous
 
@@ -162,22 +185,27 @@ To write to the eInk display, I bought an [eInk Feather Friend](https://www.adaf
 
 #### Total Cost
 
-| Item | Price |
-| --- | --- |
-| [ESP32 Feather V2](https://www.adafruit.com/product/5900) | \$20.95 |
-| [3.7" eInk display](https://www.adafruit.com/product/6395) | \$22.50 |
-| [PMSA003I](https://www.adafruit.com/product/4632) | \$44.95 |
-| [SCD-41](https://www.adafruit.com/product/5190) | \$49.95 |
-| [3.7V 4400mAh battery](https://www.adafruit.com/product/354) | \$19.95 |
-| [4-Pin I2C cables](https://www.adafruit.com/product/5384) (x2) | \$2.50 |
-| [FPC extender](https://www.adafruit.com/product/4524) | \$0.95 |
-| [FPC extension cable](https://www.adafruit.com/product/4230) | \$1.50 |
-| [eInk Feather Friend](https://www.adafruit.com/product/4446) | \$8.95 |
-| **Total** | **\$172.20** |
+| Item | Price | Datasheet |
+| --- | --- | --- |
+| [ESP32 Feather V2](https://www.adafruit.com/product/5900) | \$20.95 | [ESP32](https://documentation.espressif.com/esp32_datasheet_en.pdf), [ESP32-PICO-MINI-02](https://documentation.espressif.com/esp32-pico-mini-02_datasheet_en.pdf) |
+| [3.7" eInk display](https://www.adafruit.com/product/6395) | \$22.50 | [Link](https://cdn-shop.adafruit.com/product-files/6395/P6395+C22268-001_datasheet_ZJY240416-037BAAMFGN.pdf) |
+| [PMSA003I](https://www.adafruit.com/product/4632) | \$44.95 | [Link](https://cdn-shop.adafruit.com/product-files/4632/4505_PMSA003I_series_data_manual_English_V2.6.pdf) |
+| [SCD-41](https://www.adafruit.com/product/5190) | \$49.95 | [Link](https://cdn-shop.adafruit.com/product-files/5190/P6512+CD_DS_SCD4x_Datasheet_D1.pdf) |
+| [3.7V 4400mAh battery](https://www.adafruit.com/product/354) | \$19.95 | [Link](https://cdn-shop.adafruit.com/product-files/354/C449_-_ICR18650_4400mAh_3.7V_with_PCM_20140728_APPROVED_8.18.pdf) |
+| [4-Pin I2C cables](https://www.adafruit.com/product/5384) (x2) | \$2.50 | [Link](https://cdn-shop.adafruit.com/product-files/5384/5384_CBH-C16997-001.pdf) |
+| [FPC extender](https://www.adafruit.com/product/4524) | \$0.95 | N/A | 
+| [FPC extension cable](https://www.adafruit.com/product/4230) | \$1.50 | [Link](https://cdn-shop.adafruit.com/product-files/4230/P4230_datasheet.jpg) |
+| [eInk Feather Friend](https://www.adafruit.com/product/4446) | \$8.95 | [Link](https://cdn-learn.adafruit.com/assets/assets/000/086/035/original/adafruit_products_Feather_eInk_Friend_sch.png) |
+| **Total** | **\$172.20** | |
 
 \$172.20. Not exactly cheap. It's a problem for another day to figure out how to bring the price down to under \$100.
 
-### High-Level Design
+<figure>
+    <Image src={components} data-full={components.src} alt="All electronic components needed to build my proof-of-concept" width={800} />
+    <figcaption>All components I plan to use, laid out</figcaption>
+</figure>
+
+### Step 3: Putting together the High-Level Design
 
 I worked with GPT-6 Astra to figure out how to connect the various components and ensure compatibility. Then I drew the high-level design here:
 
@@ -186,7 +214,88 @@ I worked with GPT-6 Astra to figure out how to connect the various components an
     ESP32 <-- I2C --> SCD41["SCD-41 CO2, Temperature, Humidity"]
     SCD41 <-- I2C --> PMSA["PMSA003I Air Quality Breakout"]
     ESP32 <--> Friend["eInk Feather Friend"]
-    Friend <-- "24 pin eInk Extension Cable" --> Display["3.7in eInk Display"]`} />
+    Friend <-- "24 pin eInk Extension Cable (sending commands / data over SPI)" --> Display["3.7in eInk Display"]`} />
+
+There are two particularly interesting things here worth diving deeper into - the I2C communication protocol and the need for an eInk Feather Friend.
+
+#### I2C Protocol
+
+Wikipedia has a [great article](https://en.wikipedia.org/wiki/I2C) on the I2C protocol, but here's the short summary.
+
+I2C is a communication protocol for embedded devices. It is often used to connect chips in close proximity such as sensors to a microcontroller. In I2C there is usually one controller (e.g., the microcontroller) and one or more targets (i.e., any connected chips). Each of the targets has a dedicated 7-bit address (PMSA003I=0x12, SCD-41=0x62). Since multiple targets can be on the same I2C bus, addressing is used to identify who should perform a command.
+
+I2C requires just two signals - a bidirectional serial data line (SDA) and serial clock line (SCL). The SDA line contains the actual bits that we want to send and receive. The SCL is used to synchronize the reading of data. The SDA line can only change its state when SCL is *low*. When SCL is *high* the data cannot be changed, as it is being read.
+
+I am using I2C to communicate between the ESP32 microcontroller and the two sensors - SCD-41 and PMSA003I. The SCL frequency I use is the highest frequency accepted by all devices. In my scenario, the SCD-41 supports up to 400kHz and the PMSA003I supports up to 100kHz, so we will use a 100kHz clock.
+
+The I2C protocol works in transactions. A transaction is started when the controller sends a ***START*** condition, which is separate from the normal 0s and 1s sent on the SDA line. The ***START*** condition tells all targets to start listening. The controller then sends the 7-bit address of the target it wishes to communicate with (the 8th bit is 0 for write, 1 for read). The controller also sends additional information such as the command name, data, etc. The intended target receives this and knows it needs to listen for the subsequent request. All other targets with a different address can ignore the request. The transaction is marked as complete when the controller sends a ***STOP*** condition.
+
+<details>
+<summary>How do ***START*** and ***STOP*** conditions work?</summary>
+Remember how I said that the SDA line can only change when SCL is *low*? There are two exceptions to that.
+
+When a controller wants to send a ***START*** condition, it makes sure the SDA is *high*, and then pulls SDA to *low* while the SCL is *high*. Targets on the bus see this unusual event and treat it as a ***START***.
+
+Likewise, when the controller wants to send a ***STOP*** condition, it makes sure the SDA is *low*, and then pulls SDA to *high* while the SCL is *high*.
+</details>
+
+Below is a vibecoded demo showing the I2C protocol in action:
+
+<Waveform protocol="i2c" />
+
+The [SCD-41 datasheet](https://cdn-shop.adafruit.com/product-files/5190/P6512+CD_DS_SCD4x_Datasheet_D1.pdf), sections 3.4 and 3.5 have some really good information on I2C command sequencing. Another useful resource I found was [arduino-i2c-scd4x](https://github.com/Sensirion/arduino-i2c-scd4x/blob/460ca2815c8a91c373b73bbb9af21e9fe275a455/src/SensirionI2cScd4x.cpp), Sensirion's drivers for communicating to the SCD4x class of CO2 sensors. Under the hood, the Sensirion drivers use Arduino's library for I2C communication, [Wire](https://docs.arduino.cc/language-reference/en/functions/communication/wire/).
+
+#### eInk Feather Friend
+
+This sits atop the ESP32 Feather and provides the capabilities needed to write to an eInk display. The Feather Friend has the following functionalities:
+
+1. Provides an interface between the ESP32 and the eInk display so the ESP32 can send commands/data to the display.
+2. Provides 32KB of SRAM that can be used to store eInk images.
+3. Provides power to the eInk display.
+4. Provides an SD Card reader so you can load eInk images from SD.
+
+<figure class="figure-row">
+    <Image src={eInkConnector} alt="Feather Friend schematic: the 24-pin eInk display connector" style={`--ratio: ${eInkConnector.width / eInkConnector.height}`} />
+    <Image src={featherFriendHeaderPins} alt="Feather Friend schematic: the Feather header pins, with DC, EINK_CS, SRAM_CS, and SD_CS routed through the SJ4 jumpers" style={`--ratio: ${featherFriendHeaderPins.width / featherFriendHeaderPins.height}`} />
+    <figcaption>(Left) 24-pin eInk pinout; (Right) Header pins on the feather, and their corresponding pins on the ESP32 Feather</figcaption>
+</figure>
+
+Since the ESP32 Feather has 520KB of SRAM, I will only need the Feather Friend for (1) and (3). We communicate to the eInk display using a communication protocol called Serial Peripheral Interface (SPI). SPI is interesting enough to also warrant a deep dive.
+
+##### SPI Communication
+
+Like I2C, SPI is a standard for communication between components in embedded systems. SPI uses four logic signals (as opposed to I2C's two signals):
+
+- Chip Select (CS)
+    - Each connected device has a chip select. When high, the device ignores all communication. When low, the device is being communicated to.
+    - This signal is necessary because the other three signals are shared across all connected components.
+- Serial Clock (SCLK)
+    - Clock set by the controller.
+- Controller Out Peripheral In (MOSI / COPI)
+    - This is the signal for the controller to send data to the connected device.
+- Controller In Peripheral Out (MISO / CIPO)
+    - This is the signal for the controller to receive data from the connected device.
+
+Unlike I2C, SPI supports full-duplex transmission, allowing for both devices to send and receive at the same time. Due to differences in the way SPI drives high/low, its full-duplex nature, and the lack of need for addressing or acknowledgement bits, SPI can send and receive data at much faster rates than I2C (100-400kHz for I2C compared to 1-5MHz or more for SPI). Because of this faster transfer, SPI is a good choice for writing to an eInk display.
+
+And yet another vibecoded interactive showing how SPI works:
+
+<Waveform protocol="spi" />
+
+#### Writing to eInk Display
+
+To oversimplify things, writing to the eInk display takes these steps:
+
+1. ESP32 sends a command, via SPI, to the eInk display to power it on and set some configurations.
+2. ESP32 sends the bytes representing the eInk image.
+3. ESP32 sends a refresh command, displaying the new image.
+4. ESP32 powers off the eInk display. The image will stay on the screen, but this saves on power.
+
+## What's Next
+
+In this post, I worked out my high-level goal: a tabletop air quality monitor to monitor and display CO2, PM, temperature, and humidity on an eInk display. I picked out the necessary hardware, mapped out how the components will connect, and got lost in embedded communication protocols.
+
+In the next post I'm going to start playing around with programming an ESP32, figure out how to measure expected battery lifetime, and hopefully come away with a working headless monitor that I can watch from my computer.
 
 [^air-pollution]: [Air Pollution and Your Health](https://www.niehs.nih.gov/health/topics/agents/air-pollution)
 
@@ -201,12 +310,14 @@ I worked with GPT-6 Astra to figure out how to connect the various components an
 
 [^who-indoor]: [WHO guidelines for indoor air quality: selected pollutants](https://www.who.int/publications/i/item/9789289002134)
 
-[^rcw-co]: [RCW 19.27.530](https://app.leg.wa.gov/Rcw/default.aspx?cite=19.27.530), Washington State Law on CO Monitoring
+[^rcw-co]: [RCW 19.27.530](https://app.leg.wa.gov/Rcw/default.aspx?cite=19.27.530), Washington State law on CO monitoring
 
-[^epa-radon]: [Health Risk of Radon](https://www.epa.gov/radon/health-risk-radon)
+[^epa-radon]: [Health Risk of Radon](https://www.epa.gov/radon/health-risk-radon), EPA
 
-[^ul2034]: [UL 2034](https://www.shopulstandards.com/ProductDetail.aspx?UniqueKey=46614), (Available to view for free with an account, page 44 contains the alarm concentration / timing requirements)
+[^ul2034]: [UL 2034](https://www.shopulstandards.com/ProductDetail.aspx?UniqueKey=46614), US standard for CO monitoring, (Available to view for free with an account, page 44 contains the alarm concentration / timing requirements)
 
-[^irc-ul2034]: [2021 IRC, Chapter 3 R315.1.1 Listings](https://codes.iccsafe.org/content/IRC2021P3/chapter-3-building-planning#IRC2021P3_Pt03_Ch03_SecR315.1.1)
+[^pm-sensor-datasheet]: [Digital universal partical concentration sensor](https://cdn-shop.adafruit.com/product-files/4632/4505_PMSA003I_series_data_manual_English_V2.6.pdf), PMSA003I Datasheet
 
-[^wa-irc]: [RCW 19.27.031](https://app.leg.wa.gov/rcw/default.aspx?cite=19.27.031)
+[^irc-ul2034]: [2021 IRC, Chapter 3 R315.1.1 Listings](https://codes.iccsafe.org/content/IRC2021P3/chapter-3-building-planning#IRC2021P3_Pt03_Ch03_SecR315.1.1), International Residential Code, which states UL 2034 standard is required for CO monitoring
+
+[^wa-irc]: [RCW 19.27.031](https://app.leg.wa.gov/rcw/default.aspx?cite=19.27.031), Washington State law adopting IRC

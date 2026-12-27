@@ -1,0 +1,135 @@
+---
+// UL 2034 residential CO alarm response times, in minutes.
+const rows = [
+    { ppm: 400, silent: 4, alarm: 15 },
+    { ppm: 150, silent: 10, alarm: 50 },
+    { ppm: 70, silent: 60, alarm: 240 },
+    { ppm: 30, silent: 30 * 24 * 60 },
+];
+const ticks = [
+    [1, "1 min"],
+    [10, "10 min"],
+    [60, "1 hr"],
+    [240, "4 hr"],
+    [24 * 60, "1 day"],
+    [30 * 24 * 60, "30 days"],
+] as const;
+
+const left = 80;
+const width = 600;
+const rowHeight = 40;
+const top = 8;
+const x = (minutes: number) => left + (width * Math.log10(minutes)) / Math.log10(30 * 24 * 60);
+const axis = top + rows.length * rowHeight;
+const duration = (minutes: number) => ticks.find(([value]) => value === minutes)?.[1] ?? `${minutes} min`;
+const description = rows.map(({ ppm, silent, alarm }) =>
+    alarm ? `${ppm} ppm: alarm between ${duration(silent)} and ${duration(alarm)}` : `${ppm} ppm: silent for ${duration(silent)}`).join("; ");
+---
+
+<figure class="demo">
+    <div class="scroll">
+        <svg viewBox={`0 0 ${left + width + 40} ${axis + 56}`} role="img" aria-labelledby="co-chart-title">
+            <title id="co-chart-title">UL 2034 alarm timing. {description}</title>
+            {ticks.map(([minutes]) => <line x1={x(minutes)} x2={x(minutes)} y1={top} y2={axis + 6} class="grid" />)}
+            {rows.map(({ ppm, silent, alarm }, i) => {
+                const y = top + i * rowHeight + 8;
+                return (
+                    <g>
+                        <text x={left - 12} y={y + 17} text-anchor="end" class="label">{ppm} ppm</text>
+                        <rect x={left} y={y} width={x(silent) - left} height={24} class="silent" />
+                        <text x={(left + x(silent)) / 2} y={y + 17} text-anchor="middle" class="duration">{duration(silent)}</text>
+                        {alarm && <rect x={x(silent)} y={y} width={x(alarm) - x(silent)} height={24} class="alarm" />}
+                        {alarm && <text x={(x(silent) + x(alarm)) / 2} y={y + 17} text-anchor="middle" class="duration on-alarm">{duration(alarm)}</text>}
+                    </g>
+                );
+            })}
+            <line x1={left} x2={left + width} y1={axis} y2={axis} class="axis" />
+            {ticks.map(([minutes, label]) => (
+                <g>
+                    <text x={x(minutes)} y={axis + 22} text-anchor="middle" class="tick">{label}</text>
+                </g>
+            ))}
+            <text x={left + width / 2} y={axis + 48} text-anchor="middle" class="tick">Time at that CO level (log scale)</text>
+        </svg>
+    </div>
+    <p class="legend">
+        <span><i class="silent"></i>Alarm must stay silent</span>
+        <span><i class="alarm"></i>Alarm must sound in this window</span>
+        <span>Source: <a href="https://www.shopulstandards.com/ProductDetail.aspx?UniqueKey=46614">UL 2034</a></span>
+    </p>
+    {Astro.slots.has("default") && <figcaption><slot /></figcaption>}
+</figure>
+
+<style>
+    .scroll {
+        overflow-x: auto;
+    }
+
+    @media (max-width: 640px) {
+        svg {
+            min-width: 600px;
+        }
+    }
+
+    svg {
+        display: block;
+        width: 100%;
+        font-size: 14px;
+    }
+
+    .label {
+        fill: var(--text-primary);
+        font-weight: 600;
+    }
+
+    .tick {
+        fill: var(--text-secondary);
+    }
+
+    .duration {
+        fill: var(--text-primary);
+        font-size: 12px;
+    }
+
+    .on-alarm {
+        fill: #fff;
+    }
+
+    .silent,
+    .legend i.silent {
+        fill: color-mix(in srgb, var(--accent) 25%, transparent);
+        background: color-mix(in srgb, var(--accent) 25%, transparent);
+    }
+
+    .alarm,
+    .legend i.alarm {
+        fill: var(--accent-hover);
+        background: var(--accent-hover);
+    }
+
+    .axis {
+        stroke: var(--text-secondary);
+    }
+
+    .grid {
+        stroke: var(--border);
+        stroke-dasharray: 3 3;
+    }
+
+    .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        margin: 12px 0 0;
+        color: var(--text-secondary);
+        font-size: 0.9em;
+    }
+
+    .legend i {
+        display: inline-block;
+        width: 16px;
+        height: 12px;
+        margin-right: 6px;
+        vertical-align: middle;
+    }
+</style>

@@ -16,7 +16,33 @@ const { title, description } = Astro.props;
             <slot />
         </div>
     </main>
+    <dialog class="lightbox" aria-label="Enlarged image">
+        <img alt="" />
+    </dialog>
 </SiteLayout>
+
+<script>
+    const dialog = document.querySelector<HTMLDialogElement>(".lightbox")!;
+    const enlarged = dialog.querySelector("img")!;
+
+    for (const image of document.querySelectorAll<HTMLImageElement>(".blog-content img")) {
+        const open = () => {
+            enlarged.src = image.dataset.full ?? (image.currentSrc || image.src);
+            enlarged.alt = image.alt;
+            dialog.showModal();
+        };
+        image.tabIndex = 0;
+        image.title = "Enlarge image";
+        image.addEventListener("click", open);
+        image.addEventListener("keydown", (event) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            open();
+        });
+    }
+
+    dialog.addEventListener("click", () => dialog.close());
+</script>
 
 <style is:global>
     .blog-page {
@@ -59,6 +85,65 @@ const { title, description } = Astro.props;
         height: auto;
     }
 
+    .blog-content img {
+        cursor: zoom-in;
+    }
+
+    .blog-page .demo {
+        display: block;
+        margin: 28px 0;
+        padding: 24px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        background: var(--surface-background);
+    }
+
+    .lightbox {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: zoom-out;
+    }
+
+    .lightbox::backdrop {
+        background: rgb(0 0 0 / 0.85);
+    }
+
+    .lightbox img {
+        display: block;
+        width: 95vw;
+        height: 95vh;
+        object-fit: contain;
+    }
+
+    .lightbox[open] img {
+        animation: lightbox-zoom 200ms ease-out;
+    }
+
+    .lightbox[open]::backdrop {
+        animation: lightbox-fade 200ms ease-out;
+    }
+
+    @keyframes lightbox-zoom {
+        from {
+            opacity: 0;
+            transform: scale(0.9);
+        }
+    }
+
+    @keyframes lightbox-fade {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .lightbox[open] img,
+        .lightbox[open]::backdrop {
+            animation: none;
+        }
+    }
+
     .blog-page figure {
         margin: 24px auto;
         text-align: center;
@@ -67,6 +152,35 @@ const { title, description } = Astro.props;
     .blog-page figure img {
         display: block;
         margin: 0 auto;
+    }
+
+    .blog-page .figure-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .blog-page .figure-row img {
+        flex: var(--ratio) 1 0;
+        min-width: 0;
+        margin: 0;
+    }
+
+    .blog-page .figure-row figcaption {
+        flex-basis: 100%;
+        margin-top: 0;
+    }
+
+    @media (max-width: 640px) {
+        .blog-page .figure-row {
+            flex-direction: column;
+        }
+
+        .blog-page .figure-row img {
+            flex: none;
+        }
     }
 
     .blog-page figcaption {
@@ -93,6 +207,103 @@ const { title, description } = Astro.props;
     .blog-page .footnotes li {
         margin-bottom: 6px;
         overflow-wrap: anywhere;
+    }
+
+    .blog-page .toc {
+        margin: 24px 0 32px;
+        padding: 16px 24px;
+        border-radius: 4px;
+        background: var(--surface-background);
+    }
+
+    .blog-page .toc h2 {
+        margin: 0 0 8px;
+        font-size: 22px;
+    }
+
+    .blog-page .toc ol {
+        margin: 0;
+        padding-left: 20px;
+    }
+
+    .blog-page .toc li {
+        margin: 4px 0;
+    }
+
+    @media (min-width: 1100px) {
+        .blog-content:has(.toc) {
+            max-width: none;
+        }
+
+        .blog-content:has(.toc) .back-link,
+        .blog-content:has(.toc) article > :not(.post-body) {
+            max-width: 760px;
+        }
+
+        .blog-page .post-body {
+            display: grid;
+            grid-template-columns: minmax(0, 760px) 240px;
+            column-gap: 56px;
+        }
+
+        .blog-page .post-content {
+            grid-column: 1;
+            grid-row: 1;
+        }
+
+        .blog-page .toc {
+            grid-column: 2;
+            grid-row: 1;
+            align-self: start;
+            position: sticky;
+            top: calc(var(--header-height) + 24px);
+            max-height: calc(100vh - var(--header-height) - 48px);
+            overflow-y: auto;
+            margin: 24px 0 0;
+            padding: 0 0 0 16px;
+            border-left: 1px solid var(--border);
+            border-radius: 0;
+            background: none;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .blog-page .toc h2 {
+            margin-bottom: 12px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+        }
+
+        .blog-page .toc ol {
+            padding: 0;
+            list-style: none;
+        }
+
+        .blog-page .toc ol ol {
+            padding-left: 12px;
+        }
+
+        .blog-page .toc li {
+            margin: 6px 0;
+        }
+
+        .blog-page .toc a {
+            color: var(--text-secondary);
+            text-decoration: none;
+        }
+
+        .blog-page .toc a:hover {
+            color: var(--accent-hover);
+        }
+
+        .blog-page .toc a[aria-current] {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
     }
 
     .blog-page blockquote {

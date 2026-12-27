@@ -1,0 +1,189 @@
+---
+import * as i2c from "../lib/i2c";
+import * as spi from "../lib/spi";
+
+interface Props {
+    protocol: "i2c" | "spi";
+}
+
+const { protocol } = Astro.props;
+const { transactions, renderWaveform, legend } = { i2c, spi }[protocol];
+const [id, initial] = Object.entries(transactions)[0];
+---
+
+<waveform-demo data-protocol={protocol}>
+    <div class="controls">
+        <label>
+            Transaction
+            <select>
+                {Object.entries(transactions).map(([id, { title }]) => <option value={id}>{title}</option>)}
+            </select>
+        </label>
+        <div class="buttons">
+            <button type="button" class="previous" disabled>Previous</button>
+            <button type="button" class="next">Next</button>
+        </div>
+    </div>
+    <div class="scroll" set:html={renderWaveform(id, 0)} />
+    <p class="caption" aria-live="polite">
+        <strong>Step 1 of {initial.fields.length}:</strong> {initial.fields[0].caption}
+    </p>
+    <p class="legend">
+        {legend.map(({ swatch, text }) => <span><i class={swatch}></i>{text}</span>)}
+    </p>
+</waveform-demo>
+
+<script>
+    import * as i2c from "../lib/i2c";
+    import * as spi from "../lib/spi";
+
+    class WaveformDemo extends HTMLElement {
+        connectedCallback() {
+            const select = this.querySelector("select")!;
+            const scroll = this.querySelector<HTMLElement>(".scroll")!;
+            const caption = this.querySelector(".caption")!;
+            const previous = this.querySelector<HTMLButtonElement>(".previous")!;
+            const next = this.querySelector<HTMLButtonElement>(".next")!;
+            const { transactions, renderWaveform } = this.dataset.protocol === "spi" ? spi : i2c;
+            let transaction = transactions[select.value];
+            let step = 0;
+            const last = () => transaction.fields.length - 1;
+
+            const show = (index: number) => {
+                step = index;
+                scroll.innerHTML = renderWaveform(select.value, step);
+                caption.innerHTML = "";
+                const strong = document.createElement("strong");
+                strong.textContent = `Step ${step + 1} of ${last() + 1}:`;
+                caption.append(strong, ` ${transaction.fields[step].caption}`);
+                previous.disabled = step === 0;
+                next.disabled = step === last();
+                if (scroll.scrollWidth > scroll.clientWidth) {
+                    const band = scroll.querySelector(".active")!.getBoundingClientRect();
+                    const view = scroll.getBoundingClientRect();
+                    scroll.scrollLeft += band.left + band.width / 2 - (view.left + view.width / 2);
+                }
+            };
+
+            previous.addEventListener("click", () => show(step - 1));
+            next.addEventListener("click", () => show(step + 1));
+            select.addEventListener("change", () => {
+                transaction = transactions[select.value];
+                show(0);
+            });
+        }
+    }
+
+    customElements.define("waveform-demo", WaveformDemo);
+</script>
+
+<style>
+    waveform-demo {
+        display: block;
+        margin: 28px 0;
+        padding: 24px;
+        border: 1px solid var(--border);
+        background: var(--surface-background);
+        border-radius: 4px;
+    }
+
+    .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .buttons {
+        display: flex;
+        gap: 8px;
+    }
+
+    select,
+    button {
+        font: inherit;
+        padding: 6px 12px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        background: var(--page-background);
+        color: var(--text-primary);
+    }
+
+    label {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 8px;
+        max-width: 100%;
+    }
+
+    select {
+        max-width: 100%;
+    }
+
+    button:not(:disabled) {
+        cursor: pointer;
+    }
+
+    button:disabled {
+        opacity: 0.5;
+    }
+
+    .scroll {
+        overflow-x: auto;
+        margin: 16px 0;
+    }
+
+    .scroll :global(svg) {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        margin: 0 auto;
+    }
+
+    @media (max-width: 640px) {
+        .scroll :global(svg) {
+            max-width: none;
+        }
+    }
+
+    .caption {
+        min-height: 3em;
+    }
+
+    .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        margin-bottom: 0;
+        color: var(--text-secondary);
+        font-size: 0.9em;
+    }
+
+    .legend i {
+        display: inline-block;
+        width: 16px;
+        height: 3px;
+        margin-right: 6px;
+        vertical-align: middle;
+    }
+
+    .controller {
+        background: var(--accent);
+    }
+
+    .target {
+        background: var(--accent-hover);
+    }
+
+    .legend i.idle {
+        border-top: 2px dashed var(--text-secondary);
+        height: 0;
+    }
+
+    .legend i.shaded {
+        height: 12px;
+        background: color-mix(in srgb, var(--accent) 12%, transparent);
+    }
+</style>

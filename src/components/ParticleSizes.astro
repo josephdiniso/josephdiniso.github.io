@@ -1,0 +1,87 @@
+---
+const scale = 4;
+const zoom = 10;
+const overview = [
+    { label: "PM10", size: 10, y: 120 },
+    { label: "PM2.5", size: 2.5, y: 190 },
+    { label: "PM1", size: 1, y: 240 },
+];
+const label = (items: { label: string }[]) => items.map((item) => item.label).join(", ");
+const zoomed = [
+    { label: "PM2.5", size: 2.5, x: 495 },
+    { label: "PM1", size: 1, x: 600 },
+    { label: "0.3 µm", size: 0.3, x: 680 },
+];
+---
+
+<figure class="demo">
+    <svg viewBox="0 0 720 320" role="img" aria-labelledby="pm-size-title">
+        <title id="pm-size-title">
+            To scale: human hair (~70 µm); {label(overview)}. {zoom}× closer: {label(zoomed)}.
+        </title>
+        <circle cx="150" cy="150" r={35 * scale} class="hair" />
+        <text x="150" y="312" text-anchor="middle">Human hair, ~70 µm</text>
+        {overview.map(({ label, size, y }) => (
+            <g>
+                <circle cx="330" cy={y} r={(size / 2) * scale} class="particle" />
+                <text x="362" y={y + 5}>{label}</text>
+            </g>
+        ))}
+        <rect x="430" y="10" width="280" height="300" rx="4" class="zoom" />
+        <text x="570" y="40" text-anchor="middle" class="muted">{zoom}× closer</text>
+        {zoomed.map(({ label, size, x }) => (
+            <g>
+                <circle cx={x} cy="160" r={(size / 2) * scale * zoom} class="particle" />
+                <text x={x} y="240" text-anchor="middle">{label}</text>
+            </g>
+        ))}
+    </svg>
+    <p class="source">
+        Hair diameter source: <a href="https://www.epa.gov/pm-pollution/particulate-matter-pm-basics">EPA</a>
+    </p>
+    {Astro.slots.has("default") && <figcaption><slot /></figcaption>}
+</figure>
+
+<style>
+    svg {
+        display: block;
+        width: 100%;
+        font-size: 15px;
+    }
+
+    text {
+        fill: var(--text-primary);
+    }
+
+    .muted {
+        fill: var(--text-secondary);
+    }
+
+    .source {
+        margin: 8px 0 0;
+        color: var(--text-secondary);
+        font-size: 0.9em;
+        text-align: center;
+    }
+
+    .hair {
+        fill: color-mix(in srgb, #8a5a2b 35%, transparent);
+        stroke: #8a5a2b;
+    }
+
+    .particle {
+        fill: var(--accent-hover);
+    }
+
+    .zoom {
+        fill: none;
+        stroke: var(--border);
+        stroke-dasharray: 4 4;
+    }
+
+    @media (max-width: 640px) {
+        svg {
+            font-size: 22px;
+        }
+    }
+</style>

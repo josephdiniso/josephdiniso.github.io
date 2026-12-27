@@ -3,6 +3,8 @@ import { readFile, stat } from "node:fs/promises";
 import test from "node:test";
 import { findImages, MAX_BYTES } from "../scripts/images.mjs";
 import { getBlogPostPath, getReadingMinutes } from "../src/lib/blog.ts";
+import { transactions } from "../src/lib/i2c.ts";
+import { rehypeToc } from "../src/lib/rehype-toc.mjs";
 
 test("post URLs use padded UTC dates and normalized title slugs", () => {
     assert.equal(getBlogPostPath({
@@ -16,20 +18,23 @@ test("post URLs use padded UTC dates and normalized title slugs", () => {
     }), /needs a URL slug/);
 });
 
+const source = await readFile(new URL("../src/content/blog/sensor-buddy/index.mdx", import.meta.url), "utf8");
+const title = JSON.parse(source.match(/^title: (".*")$/m)[1]);
+const postPath = getBlogPostPath({ data: { title, date: new Date(source.match(/^date: (.*)$/m)[1]) } });
+
 test("the listing links to the dated title URL and the post renders there", async () => {
     const listing = await readFile(new URL("../dist/blog/index.html", import.meta.url), "utf8");
-    assert.match(listing, /href="\/blog\/2026\/11\/08\/test-blog-entry\/"/);
-    assert.doesNotMatch(listing, /href="\/blog\/interactive-diagrams\/"/);
-    const post = await readFile(new URL("../dist/blog/2026/11/08/test-blog-entry/index.html", import.meta.url), "utf8");
-    assert.match(post, /<h1>Test Blog Entry<\/h1>/);
-    assert.match(post, /This sample post combines Markdown/);
+    assert.match(listing, new RegExp(`href="${postPath}"`));
+    assert.doesNotMatch(listing, /href="\/blog\/sensor-buddy\/"/);
+    const post = await readFile(new URL(`../dist${postPath}index.html`, import.meta.url), "utf8");
+    assert.ok(post.includes(`<h1>${title}</h1>`));
     assert.match(post, /href="\/blog\/"/);
 });
 
 test("the previous filename-based URL redirects to the dated post", async () => {
-    const html = await readFile(new URL("../dist/blog/interactive-diagrams/index.html", import.meta.url), "utf8");
+    const html = await readFile(new URL("../dist/blog/sensor-buddy/index.html", import.meta.url), "utf8");
     assert.match(html, /http-equiv="refresh"/i);
-    assert.match(html, /url=\/blog\/2026\/11\/08\/test-blog-entry\//);
+    assert.ok(html.includes(`url=${postPath}`));
 });
 
 test("reading time ignores frontmatter, code, math, and markup", () => {
@@ -39,6 +44,37 @@ test("reading time ignores frontmatter, code, math, and markup", () => {
     assert.equal(getReadingMinutes(words(221)), 2);
     assert.equal(getReadingMinutes(`${words(10)}\n\`\`\`\n${words(1000)}\n\`\`\`\n$$\n${words(1000)}\n$$`), 1);
     assert.equal(getReadingMinutes(`[${words(221)}](https://example.com/${words(500)})`), 2);
+});
+
+test("I2C transactions encode address, direction, and bytes MSB first", () => {
+    const bits = ({ fields }) => fields.map(({ label, bits }) => `${label}:${bits.join("")}`);
+    assert.deepEqual(bits(transactions.scd41), [
+        "START:", "Address 0x62:1100010", "W:0", "ACK:0",
+        "0x21:00100001", "ACK:0", "0x9D:10011101", "ACK:0", "STOP:",
+    ]);
+    assert.deepEqual(bits(transactions.pmsa003i), [
+        "START:", "Address 0x12:0010010", "R:1", "ACK:0",
+        "0x42:01000010", "ACK:0", "0x4D:01001101", "NACK:1", "STOP:",
+    ]);
+});
+
+test("table of contents uses math source for heading ids and renders math labels", () => {
+    const heading = (tagName, children, properties = {}) => ({ type: "element", tagName, properties, children });
+    const text = (value) => ({ type: "text", value });
+    const math = heading("code", [text("CO_2")], { className: ["language-math", "math-inline"] });
+    const tree = { type: "root", children: [
+        heading("h2", [text("Carbon Dioxide ("), math, text(")")]),
+        heading("h2", [text("Summary")]),
+        heading("h2", [text("Summary")]),
+        heading("h2", [text("References")], { id: "footnote-label" }),
+    ] };
+    const file = { data: {} };
+    rehypeToc()(tree, file);
+    const { toc } = file.data.astro.frontmatter;
+    assert.deepEqual(toc.map(({ depth, id }) => [depth, id]), [
+        [2, "carbon-dioxide-co_2"], [2, "summary"], [2, "summary-1"], [2, "footnote-label"],
+    ]);
+    assert.match(toc[0].html, /^Carbon Dioxide \(<span class="katex">.*<\/span>\)$/s);
 });
 
 test("blog images are within the size limit (run npm run compress-images)", async () => {

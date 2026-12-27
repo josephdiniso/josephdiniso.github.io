@@ -14,7 +14,7 @@ test("projects form one newest-first list", async () => {
     const projects = [...html.matchAll(/class="project-title"[^>]*>([^<]+)<\/a>\s*<h4>([^<]+)<\/h4>/g)]
         .map(([, title, date]) => [title, date]);
     assert.deepEqual(projects, [
-        ["Book Cover Ornament Generator", "Current"],
+        ["Book Cover Ornament Generator", "December 2026"],
         ["DailyUpdate", "Spring 2022"],
         ["Drumz", "Fall 2021"],
         ["YouQR", "Spring 2021"],
