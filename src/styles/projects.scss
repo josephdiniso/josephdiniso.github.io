@@ -91,6 +91,26 @@
             font-weight: 400;
             line-height: 1.75;
         }
+
+        picture {
+            grid-column: 1 / -1;
+            margin-top: 14px;
+        }
+
+        .project-image {
+            display: block;
+            width: 220px;
+            height: auto;
+            border: 1px solid $border;
+            border-radius: 8px;
+            box-shadow: 0 6px 18px rgb(0 0 0 / 12%);
+            transition: box-shadow 0.2s ease, transform 0.2s ease;
+
+            &:hover {
+                box-shadow: 0 10px 24px rgb(0 0 0 / 18%);
+                transform: translateY(-2px);
+            }
+        }
     }
 }
 

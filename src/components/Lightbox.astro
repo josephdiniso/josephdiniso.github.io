@@ -1,0 +1,87 @@
+---
+interface Props {
+    selector: string;
+}
+
+const { selector } = Astro.props;
+---
+
+<dialog class="lightbox" aria-label="Enlarged image" data-selector={selector}>
+    <img alt="" />
+</dialog>
+
+<script>
+    const dialog = document.querySelector<HTMLDialogElement>(".lightbox")!;
+    const enlarged = dialog.querySelector("img")!;
+
+    for (const image of document.querySelectorAll<HTMLImageElement>(dialog.dataset.selector!)) {
+        const open = () => {
+            enlarged.src = image.dataset.full ?? (image.currentSrc || image.src);
+            enlarged.alt = image.alt;
+            dialog.showModal();
+        };
+        image.classList.add("zoomable");
+        image.tabIndex = 0;
+        image.title = "Enlarge image";
+        image.addEventListener("click", open);
+        image.addEventListener("keydown", (event) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            open();
+        });
+    }
+
+    dialog.addEventListener("click", () => dialog.close());
+</script>
+
+<style is:global>
+    .zoomable {
+        cursor: zoom-in;
+    }
+
+    .lightbox {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: zoom-out;
+    }
+
+    .lightbox::backdrop {
+        background: rgb(0 0 0 / 0.85);
+    }
+
+    .lightbox img {
+        display: block;
+        width: 95vw;
+        height: 95vh;
+        object-fit: contain;
+    }
+
+    .lightbox[open] img {
+        animation: lightbox-zoom 200ms ease-out;
+    }
+
+    .lightbox[open]::backdrop {
+        animation: lightbox-fade 200ms ease-out;
+    }
+
+    @keyframes lightbox-zoom {
+        from {
+            opacity: 0;
+            transform: scale(0.9);
+        }
+    }
+
+    @keyframes lightbox-fade {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .lightbox[open] img,
+        .lightbox[open]::backdrop {
+            animation: none;
+        }
+    }
+</style>

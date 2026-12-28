@@ -1,6 +1,11 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
+import { Picture, getImage } from "astro:assets";
+import Lightbox from "../components/Lightbox.astro";
+import ornament from "../assets/projects/ornament.jpg";
 import "../styles/projects.scss";
+
+const ornamentFull = await getImage({ src: ornament, format: "webp" });
 ---
 
 <SiteLayout>
@@ -20,6 +25,16 @@ import "../styles/projects.scss";
                             I saw an opportunity to quickly automate formatting the covers of all the books my wife read in 2026
                             so that she could make a Christmas ornament with them.
                         </h3>
+                        <Picture
+                            class="project-image"
+                            src={ornament}
+                            formats={["avif", "webp"]}
+                            width={220}
+                            widths={[220, 440]}
+                            sizes="220px"
+                            alt="Christmas ornament filled with miniature book covers"
+                            data-full={ornamentFull.src}
+                        />
                     </div>
                     <div class="project">
                         <a class="project-title" target="_blank" rel="noopener noreferrer" href="https://github.com/josephdiniso/DailyUpdate">DailyUpdate</a>
@@ -133,4 +148,5 @@ import "../styles/projects.scss";
             </div>
         </div>
     </div>
+    <Lightbox selector=".project-image" />
 </SiteLayout>

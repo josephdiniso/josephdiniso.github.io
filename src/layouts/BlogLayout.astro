@@ -1,6 +1,7 @@
 ---
 import "katex/dist/katex.min.css";
 import SiteLayout from "./SiteLayout.astro";
+import Lightbox from "../components/Lightbox.astro";
 
 interface Props {
     title: string;
@@ -16,33 +17,8 @@ const { title, description } = Astro.props;
             <slot />
         </div>
     </main>
-    <dialog class="lightbox" aria-label="Enlarged image">
-        <img alt="" />
-    </dialog>
+    <Lightbox selector=".blog-content img" />
 </SiteLayout>
-
-<script>
-    const dialog = document.querySelector<HTMLDialogElement>(".lightbox")!;
-    const enlarged = dialog.querySelector("img")!;
-
-    for (const image of document.querySelectorAll<HTMLImageElement>(".blog-content img")) {
-        const open = () => {
-            enlarged.src = image.dataset.full ?? (image.currentSrc || image.src);
-            enlarged.alt = image.alt;
-            dialog.showModal();
-        };
-        image.tabIndex = 0;
-        image.title = "Enlarge image";
-        image.addEventListener("click", open);
-        image.addEventListener("keydown", (event) => {
-            if (event.key !== "Enter" && event.key !== " ") return;
-            event.preventDefault();
-            open();
-        });
-    }
-
-    dialog.addEventListener("click", () => dialog.close());
-</script>
 
 <style is:global>
     .blog-page {
@@ -85,10 +61,6 @@ const { title, description } = Astro.props;
         height: auto;
     }
 
-    .blog-content img {
-        cursor: zoom-in;
-    }
-
     .blog-page .demo {
         display: block;
         margin: 28px 0;
@@ -96,52 +68,6 @@ const { title, description } = Astro.props;
         border: 1px solid var(--border);
         border-radius: 4px;
         background: var(--surface-background);
-    }
-
-    .lightbox {
-        padding: 0;
-        border: 0;
-        background: transparent;
-        cursor: zoom-out;
-    }
-
-    .lightbox::backdrop {
-        background: rgb(0 0 0 / 0.85);
-    }
-
-    .lightbox img {
-        display: block;
-        width: 95vw;
-        height: 95vh;
-        object-fit: contain;
-    }
-
-    .lightbox[open] img {
-        animation: lightbox-zoom 200ms ease-out;
-    }
-
-    .lightbox[open]::backdrop {
-        animation: lightbox-fade 200ms ease-out;
-    }
-
-    @keyframes lightbox-zoom {
-        from {
-            opacity: 0;
-            transform: scale(0.9);
-        }
-    }
-
-    @keyframes lightbox-fade {
-        from {
-            opacity: 0;
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .lightbox[open] img,
-        .lightbox[open]::backdrop {
-            animation: none;
-        }
     }
 
     .blog-page figure {
