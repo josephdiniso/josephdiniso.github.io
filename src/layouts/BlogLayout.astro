@@ -31,13 +31,13 @@ const { title, description } = Astro.props;
         max-width: 760px;
     }
 
-    .blog-page h1, .blog-page h2, .blog-page h3 {
+    .blog-page h1:not(.page-title), .blog-page h2, .blog-page h3 {
         font-family: var(--font-display);
         font-weight: 400;
         line-height: 1.2;
     }
 
-    .blog-page h1 {
+    .blog-page h1:not(.page-title) {
         margin: 0 0 20px;
         font-size: clamp(36px, 6vw, 54px);
     }
@@ -280,7 +280,7 @@ const { title, description } = Astro.props;
     }
 
     .post-list {
-        margin: 32px 0 0;
+        margin: 20px 0 0;
         padding: 0;
         list-style: none;
     }
@@ -301,5 +301,10 @@ const { title, description } = Astro.props;
     .back-link {
         display: inline-block;
         margin-bottom: 28px;
+    }
+
+    .back-arrow {
+        display: inline-block;
+        margin-right: 0.35em;
     }
 </style>

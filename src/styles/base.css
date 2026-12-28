@@ -8,7 +8,7 @@
   --accent-hover: var(--navigation-accent);
   --chart-highlight: #9b4b2f;
   --navigation-accent: #365e4b;
-  --font-display: "Newsreader", Georgia, serif;
+  --font-display: "Outfit", sans-serif;
   --font-body: "Public Sans", sans-serif;
   --border: #d5dfda;
   --header-height: 72px;
@@ -40,6 +40,24 @@ body {
   font-size: 16px;
   line-height: 1.7;
   -webkit-font-smoothing: antialiased;
+}
+
+.page-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: clamp(36px, 5.5vw, 52px);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.page-intro {
+  max-width: 680px;
+  margin: 18px 0 0;
+  color: var(--text-secondary);
+  font-size: 16px;
+  font-weight: 400;
 }
 
 a {

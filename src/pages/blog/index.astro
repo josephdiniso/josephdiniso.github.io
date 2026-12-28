@@ -8,8 +8,8 @@ const posts = (await getCollection("blog", ({ data }) => !data.draft))
 ---
 
 <BlogLayout title="Blog" description="Notes, experiments, and interactive explanations.">
-    <h1>Blog</h1>
-    <p>Notes, experiments, and interactive explanations.</p>
+    <h1 class="page-title">Blog</h1>
+    <p class="page-intro">Notes, experiments, and interactive explanations.</p>
     <ul class="post-list">
         {posts.map((post) => (
             <li>

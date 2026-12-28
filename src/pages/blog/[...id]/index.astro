@@ -37,7 +37,7 @@ for (const { depth, id, html } of remarkPluginFrontmatter.toc ?? []) {
 ---
 
 <BlogLayout title={post.data.title} description={post.data.description}>
-    <a class="back-link" href="/blog/">Back to all posts</a>
+    <a class="back-link" href="/blog/"><span class="back-arrow" aria-hidden="true">↩&#xFE0E;</span>Back to all posts</a>
     <article>
         <h1>{post.data.title}</h1>
         <time datetime={post.data.date.toISOString()}>
