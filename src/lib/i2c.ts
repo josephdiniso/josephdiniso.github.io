@@ -79,7 +79,7 @@ const SCL_LOW = 56;
 const SDA_HIGH = 84;
 const SDA_LOW = 110;
 const HEIGHT = 162;
-const colors: Record<Driver, string> = { controller: "var(--accent)", target: "var(--accent-hover)" };
+const colors: Record<Driver, string> = { controller: "var(--accent)", target: "var(--chart-highlight)" };
 const sdaY = (bit: number) => (bit ? SDA_HIGH : SDA_LOW);
 
 export function renderWaveform(id: string, active: number) {

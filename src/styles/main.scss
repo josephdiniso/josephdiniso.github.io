@@ -27,7 +27,7 @@
 
     #full-name {
         color: $text-primary;
-        font-family: "DM Serif Display", Georgia, serif;
+        font-family: var(--font-display);
         font-size: clamp(54px, 8vw, 94px);
         font-weight: 400;
         letter-spacing: -0.045em;
@@ -37,7 +37,7 @@
     #position-intro {
         margin-top: 18px;
         color: $text-primary;
-        font-family: "DM Serif Display", Georgia, serif;
+        font-family: var(--font-display);
         font-size: clamp(22px, 3vw, 32px);
         font-weight: 400;
     }
@@ -88,7 +88,7 @@
         h1 {
             margin: 0 0 12px;
             color: $text-primary;
-            font-family: "DM Serif Display", Georgia, serif;
+            font-family: var(--font-display);
             font-size: 26px;
             font-weight: 400;
         }

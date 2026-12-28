@@ -63,7 +63,7 @@ const SWING = 22;
 const HEIGHT = 276;
 const rows = { sram: 20, display: 56, dc: 92, sclk: 128, copi: 164, cipo: 208 };
 const names = { sram: "SRAM CS", display: "Display CS", dc: "D/C", sclk: "SCLK", copi: "COPI", cipo: "CIPO" };
-const colors = { copi: "var(--accent)", cipo: "var(--accent-hover)" };
+const colors = { copi: "var(--accent)", cipo: "var(--chart-highlight)" };
 const y = (row: keyof typeof rows, level: number) => rows[row] + (level ? 0 : SWING);
 const mid = (row: keyof typeof rows) => rows[row] + SWING / 2;
 
