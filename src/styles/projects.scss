@@ -2,7 +2,7 @@
 
 .projects-page {
     min-height: 100vh;
-    padding: var(--page-top) 0 96px;
+    padding: var(--page-top) 0 40px;
 
     .projects-inner {
         width: var(--content-width);
@@ -22,7 +22,7 @@
 
         > h3 {
             max-width: 680px;
-            margin: 18px 0 54px;
+            margin: 18px 0 0;
             color: $text-secondary;
             font-size: 16px;
             font-weight: 400;
@@ -30,7 +30,7 @@
     }
 
     .project-section {
-        margin-top: 46px;
+        margin-top: 20px;
 
         > h2 {
             margin: 0 0 8px;
@@ -46,6 +46,10 @@
             font-size: 14px;
             font-weight: 400;
         }
+
+        &:not(:has(.project[hidden])) .project:last-child {
+            padding-bottom: 0;
+        }
     }
 
     .project {
@@ -56,6 +60,10 @@
         padding: 20px 0 22px;
         border: 0;
         border-top: 1px solid $border;
+
+        &[hidden] {
+            display: none;
+        }
 
         .project-title {
             color: $text-primary;
@@ -112,11 +120,35 @@
             }
         }
     }
+
+    .show-more {
+        display: block;
+        margin: 12px auto 0;
+        padding: 10px 22px;
+        border: 1px solid $border;
+        border-radius: 999px;
+        background: transparent;
+        color: $text-primary;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: border-color 0.2s ease, color 0.2s ease;
+
+        &:hover {
+            border-color: $accent-hover;
+            color: $accent-hover;
+        }
+
+        &[hidden] {
+            display: none;
+        }
+    }
 }
 
 @media (max-width: 560px) {
     .projects-page {
-        padding-bottom: 64px;
+        padding-bottom: 32px;
 
         .project {
             grid-template-columns: 1fr;
